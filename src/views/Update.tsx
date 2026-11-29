@@ -228,7 +228,7 @@ function Update() {
     const [leagueBlock, setLeagueBlock] = useState<LeagueBlock | null>(null);
 
     useEffect(() => {
-        if (!allSettled || !hasNetworkError || !isInSpain()) {
+        if (!allSettled || !hasError || !isInSpain()) {
             setLeagueBlock(null);
             return;
         }
@@ -237,16 +237,19 @@ function Update() {
         invoke<string>("check_league_block")
             .then((result) => {
                 if (cancelled) return;
-                setLeagueBlock(result === "blocked" || result === "unknown" ? result : null);
+
+                if (result === "blocked") setLeagueBlock("blocked");
+                else if (result === "unknown" && hasNetworkError) setLeagueBlock("unknown");
+                else setLeagueBlock(null);
             })
             .catch(() => {
-                if (!cancelled) setLeagueBlock("unknown");
+                if (!cancelled) setLeagueBlock(hasNetworkError ? "unknown" : null);
             });
 
         return () => {
             cancelled = true;
         };
-    }, [allSettled, hasNetworkError]);
+    }, [allSettled, hasError, hasNetworkError]);
 
     const [autoRestartSeconds, setAutoRestartSeconds] = useState<number | null>(null);
 
