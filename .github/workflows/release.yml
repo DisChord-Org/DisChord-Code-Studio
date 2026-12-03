@@ -38,6 +38,11 @@ jobs:
               exit 1
             fi
           done
+          version=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error file=src-tauri/Cargo.toml::src-tauri/Cargo.toml has version $version but the tag is $GITHUB_REF_NAME"
+            exit 1
+          fi
 
       - name: install pnpm
         uses: pnpm/action-setup@v4
