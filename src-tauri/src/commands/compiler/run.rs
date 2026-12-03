@@ -71,7 +71,7 @@ pub(super) fn compiler_command(app_handle: &tauri::AppHandle) -> Command {
 
 pub(super) fn stdin_command(app_handle: &tauri::AppHandle, project_name: &str, file_path: &str) -> Result<(Command, PathBuf), String> {
     let project_dir = resolve_in_project(app_handle, project_name, "")?;
-    let file = resolve_in_project(app_handle, project_name, file_path)?;
+    let file: PathBuf = resolve_in_project(app_handle, project_name, file_path)?.components().collect();
 
     let mut command = compiler_command(app_handle);
     command.current_dir(&project_dir).arg("--stdin").arg("--stdin-filepath").arg(&file);
