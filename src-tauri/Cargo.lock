@@ -926,7 +926,7 @@ dependencies = [
 
 [[package]]
 name = "dischord-code-studio"
-version = "1.18.3"
+version = "1.18.7"
 dependencies = [
  "base64 0.23.1",
  "chrono",
