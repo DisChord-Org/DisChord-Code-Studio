@@ -47,6 +47,6 @@ export const buildRequest = (
         lineBefore: text.slice(lineStart, from),
         blocks,
         block: blocks[blocks.length - 1],
-        startsStatement: text.slice(lineStart, from).trim() === "" || /[;{}]\s*$/.test(beforeTrim),
+        startsStatement: !where.inInterpolation && (text.slice(lineStart, from).trim() === "" || /[;{}]\s*$/.test(beforeTrim)),
     };
 };

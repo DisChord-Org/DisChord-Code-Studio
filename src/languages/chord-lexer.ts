@@ -40,7 +40,36 @@ export const tokenize = (text: string): Token[] => {
 export interface Position {
     inComment: boolean;
     inString: number | null;
+    /** Inside the { } of a string: it is code there, so inString is null. */
+    inInterpolation: boolean;
 }
+
+const code: Position = { inComment: false, inString: null, inInterpolation: false };
+const comment: Position = { ...code, inComment: true };
+
+/**
+ * Walks a string from its opening quote, with the rules of the compiler: it may span lines, the first
+ * quote always closes it and {{ }} are literal braces. Returns where it ends, or the position of `pos`.
+ * An interpolation still open at `pos` counts: its } has not been typed yet.
+ */
+const scanString = (text: string, start: number, pos: number): number | Position => {
+    let i = start + 1;
+    let depth = 0;
+
+    while (i < pos) {
+        const ch = text[i];
+        if (ch === '"') return i + 1;
+        if (depth === 0 && (text.startsWith("{{", i) || text.startsWith("}}", i))) {
+            i += 2;
+            continue;
+        }
+        if (ch === "{") depth++;
+        else if (ch === "}" && depth > 0) depth--;
+        i++;
+    }
+
+    return depth > 0 ? { ...code, inInterpolation: true } : { ...code, inString: start };
+};
 
 export const positionKind = (text: string, pos: number): Position => {
     let i = 0;
@@ -50,26 +79,20 @@ export const positionKind = (text: string, pos: number): Position => {
 
         if (ch === "/" && text[i + 1] === "/") {
             const end = text.indexOf("\n", i);
-            if (end === -1 || end >= pos) return { inComment: true, inString: null };
+            if (end === -1 || end >= pos) return comment;
             i = end;
         } else if (ch === "/" && text[i + 1] === "*") {
             const end = text.indexOf("*/", i + 2);
-            if (end === -1 || end + 2 > pos) return { inComment: true, inString: null };
+            if (end === -1 || end + 2 > pos) return comment;
             i = end + 2;
         } else if (ch === '"') {
-            const start = i;
-            i++;
-            while (i < text.length && text[i] !== '"') {
-                if (text[i] === "\n") break;
-                i += text[i] === "\\" ? 2 : 1;
-            }
-            if (i >= pos) return { inComment: false, inString: start };
-            i++;
+            const result = scanString(text, i, pos);
+            if (typeof result !== "number") return result;
+            i = result;
         } else {
             i++;
         }
     }
 
-    return { inComment: false, inString: null };
+    return code;
 };
-
