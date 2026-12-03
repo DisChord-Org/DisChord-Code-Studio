@@ -19,8 +19,37 @@ export const chordAtoms = ["verdadero", "falso", "indefinido"];
 
 const chordLanguage = StreamLanguage.define({
     name: "chord",
-    startState: () => ({ inBlockComment: false }),
+    startState: () => ({ inBlockComment: false, inString: false, interpolationDepth: 0 }),
     token(stream, state) {
+        if (state.inString) {
+            if (state.interpolationDepth === 0) {
+                if (stream.eat('"')) {
+                    state.inString = false;
+                    return "string";
+                }
+                if (stream.match("{{") || stream.match("}}")) return "string";
+                if (stream.match(/^\{(?=[^"]*\})/)) {
+                    state.interpolationDepth = 1;
+                    return "punctuation";
+                }
+                if (!stream.match(/^[^"{}]+/)) stream.next();
+                return "string";
+            }
+            if (stream.eat('"')) {
+                state.inString = false;
+                state.interpolationDepth = 0;
+                return "string";
+            }
+            if (stream.eat("{")) {
+                state.interpolationDepth++;
+                return "punctuation";
+            }
+            if (stream.eat("}")) {
+                state.interpolationDepth--;
+                return "punctuation";
+            }
+        }
+
         if (state.inBlockComment) {
             if (stream.match("*/")) state.inBlockComment = false;
             else stream.next();
@@ -39,13 +68,8 @@ const chordLanguage = StreamLanguage.define({
 
         if (stream.match("@asincrono")) return "meta";
 
-        if (stream.match(/"/)) {
-            let escaped = false;
-            let ch: string | void;
-            while ((ch = stream.next()) != null) {
-                if (ch === '"' && !escaped) break;
-                escaped = !escaped && ch === "\\";
-            }
+        if (stream.eat('"')) {
+            state.inString = true;
             return "string";
         }
 
