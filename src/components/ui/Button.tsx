@@ -1,19 +1,13 @@
-interface ButtonProps {
-    children?: React.ReactNode;
+import type { ButtonHTMLAttributes } from "react";
+
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'unstyled';
     size?: 'sm' | 'md';
-    onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
-    className?: string;
-    disabled?: boolean;
-    type?: 'button' | 'submit' | 'reset';
-    title?: string;
-    style?: React.CSSProperties;
-    autoFocus?: boolean;
 }
 
 const baseStyles = "rounded-md font-medium transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100";
 
-export const Button = ({ children, variant = 'primary', size = 'md', onClick, className = "", disabled, type = 'button', title, style, autoFocus }: ButtonProps) => {
+export const Button = ({ children, variant = 'primary', size = 'md', className = "", type = 'button', ...rest }: ButtonProps) => {
     const styles = {
         primary: "bg-accent hover:bg-accent-hover text-white",
         secondary: "bg-[#35393F] hover:bg-[#4F545C] text-gray-200",
@@ -32,12 +26,8 @@ export const Button = ({ children, variant = 'primary', size = 'md', onClick, cl
 
     return (
         <button
+            {...rest}
             type={type}
-            title={title}
-            style={style}
-            autoFocus={autoFocus}
-            onClick={onClick}
-            disabled={disabled}
             className={classes.trim()}
         >
         {children}
