@@ -19,36 +19,43 @@ src/features/<nombre>/
   use<Algo>.ts  (hooks propios, si aplica)
 ```
 
-`src/features/settings/` es el ejemplo que más se acerca a esta forma completa. **Hoy hay excepciones que el refactor debería resolver**:
-- `dashboard/` y `system-monitor/` no tienen carpeta `components/` (el componente vive suelto en la raíz de la feature) ni `index.ts`.
-- `packages/` no tiene `types.ts` — los tipos (`PackageEntry`, `PkgOpOutcome`, etc.) están declarados inline en el propio componente.
-- `editor/` no tiene un hook `useX.ts` propio; su estado vive en `src/views/Editor.tsx`.
+`src/features/settings/` es el ejemplo que más se acerca a esta forma completa; `ai/`, `dashboard/`, `editor/`, `packages/`, `shortcuts/` y `system-monitor/` también la siguen (con hooks propios donde aplica). **Hoy hay excepciones**:
+- `search/` y `time-tracking/` no tienen carpeta `components/` (`QuickOpen.tsx` y `ProjectTime.tsx` viven sueltos en la raíz de la feature) ni `types.ts`. `ai/` también tiene `AiPanel.tsx` suelto en la raíz.
+- `compiler/` no tiene componentes: es lógica de CodeMirror y del compilador (diagnósticos, declaraciones, *error lens*).
 
 Resto de carpetas:
-- `src/components/ui/` — primitivas compartidas (`Button`, `Modal`, `Tooltip`, `Typography`, `WindowControls`...). Sin barrel: se importan por ruta directa.
-- `src/views/` — pantallas de nivel superior (`Dashboard`, `Editor`, `Settings`, `Update`).
+- `src/components/ui/` — primitivas compartidas, reexportadas desde el barrel `src/components/ui/index.ts` (impórtalas desde ahí): `Button`, `Modal`, `Tooltip`, `Typography`, `WindowControls`, `ListRow`, `TabPage`..., y además:
+  - `Switch` — interruptor on/off solo visual; envuélvelo en el elemento que cambia el valor.
+  - `SearchField` — campo de búsqueda subrayado con lupa, para la cabecera de las páginas con pestañas.
+  - `ProgressStrip` — barra de progreso fina pegada al borde inferior de una fila con posición relativa.
+  - `ModalShell` es interno (fondo y tarjeta compartidos por `Modal` y `DialogHost`): no está en el barrel ni se usa fuera de `components/ui/`.
+- `src/views/` — pantallas de nivel superior (`Dashboard`, `Editor`, `Settings`, `Update`), más `EditorPane` (panel de editor que usa `Editor`) y `UpdateRow` (fila de progreso que usa `Update`).
 - `src/languages/` — integración de CodeMirror y el lenguaje `chord` (parser, tema, autocompletado).
-- `src/utils/` — utilidades sueltas sin feature asociada.
-- Backend: `src-tauri/src/commands/<dominio>.rs` — un fichero por dominio (`config`, `file`, `packages`, `process`, `project`, `system_stats`), y `updater/` como submódulo con varios ficheros internos.
+- `src/utils/` — utilidades sueltas sin feature asociada (`Bytes`, `Dialogs`, `Links`, `MiddleClick`, `Platform`, `Time`, `Toasts`...). Reutilízalas en vez de reescribirlas:
+  - `Paths.ts` — manejo de rutas del proyecto (`toPosix`, `joinPath`, `parentPath`, `baseName`, `isSameOrInside`, `remapPath`, `canMoveInto`).
+  - `Clipboard.ts` — `copyText`, que muestra un toast de error si falla la copia.
+  - `WindowActivity.ts` — `isWindowActive` y el hook `useWindowActive` (ventana con foco y visible).
+- En `src/features/settings/components/` hay dos piezas internas para las secciones de ajustes: `SettingToggle` (fila completa que alterna un booleano, con título, descripción opcional y `Switch`) y `optionButton(active, className?)` (clases de un botón de opción tipo píldora). Úsalas en vez de repetir ese marcado.
+- Backend: `src-tauri/src/commands/` — un fichero por dominio (`config`, `config_sections`, `fonts`, `library_sources`, `packages`, `project`, `search`, `system_stats`, `terminal`, `terminal_background`, `watcher`, `window_size`); los dominios grandes son carpetas con varios ficheros internos (`ai/`, `compiler/`, `file/`, `process/`, `updater/`). Fuera de `commands/` están `platform/`, `log_err.rs`, `logger.rs`, `output.rs`, `paths.rs` y `proc.rs`.
 
 ## Componentes
 
-- Un componente por fichero, PascalCase, y el nombre de archivo coincide con el nombre exportado. (Excepción a corregir: `ProjectCard.tsx` exporta un componente llamado `Card`.)
-- Props: `interface <Nombre>Props { ... }` declarada justo encima del componente. (Excepción a corregir: `ProjectCard.tsx` usa `CardProps` para un componente `Card` — el nombre de la interfaz debería coincidir con el del componente, no con el del fichero.)
-- Exports: **named export** (`export const X = (...) => {...}`) en todo excepto `src/views/*.tsx`, que además de la declaración con nombre añaden un `export default` al final del fichero. Mantener esta distinción — es limpia y consistente.
+- Un componente por fichero, PascalCase, y el nombre de archivo coincide con el nombre exportado. Excepción: piezas hermanas que siempre van juntas pueden compartirlo (`ListRow`/`ListGroup`, `Title`/`Label`, `ProjectCard`/`CreatingProjectCard`).
+- Props: `interface <Nombre>Props { ... }` declarada justo encima del componente; el nombre de la interfaz coincide con el del componente.
+- Exports: **named export** (`export const X = (...) => {...}`) en todo excepto las pantallas de `src/views/` (`Dashboard`, `Editor`, `Settings`, `Update`), que además de la declaración con nombre añaden un `export default` al final del fichero (`EditorPane` y `UpdateRow` solo tienen named export). Mantener esta distinción — es limpia y consistente.
 - Todo lo público de una feature se reexporta desde su `index.ts`.
 
 ## Estilos (Tailwind)
 
 - Solo clases utilitarias inline, en `className`. Nada de CSS modules, `styled-components`, `clsx` ni `cva`.
-- No hay theme extension de Tailwind para los colores propios de la app — se repiten como *arbitrary values* (`bg-[#5865F2]`). Paleta recurrente a mantener:
-  - `#5865F2` (hover `#4752C4`) — acento principal (azul Discord).
-  - `#0B0E14` — fondo general de la app.
-  - `#111214` / `#12151c` — fondos de paneles y tarjetas.
-  - `#1e1f22` / `#30363d` — bordes.
+- Los colores propios de la app están definidos como tokens en el bloque `@theme` de `src/index.css` y se usan por nombre (`bg-accent`, `bg-app-bg`, `border-border`...), no como *arbitrary values* (`bg-[#5865F2]`). Paleta a mantener:
+  - `accent` `#5865F2` (`accent-hover` `#4752C4`, `accent-light` `#8992f5`) — acento principal (azul Discord).
+  - `app-bg` `#0B0E14` — fondo general de la app.
+  - `panel` `#111214` / `panel-alt` `#12151c` — fondos de paneles y tarjetas.
+  - `border` `#1e1f22` / `border-strong` `#30363d` / `menu-border` `#2b2d31` — bordes.
   - La paleta de sintaxis estilo One Dark vive **solo** en `src/languages/chord-theme.ts` y `editor-theme.ts` — no mezclarla con los colores de chrome de la interfaz.
 - Tamaños de texto muy pequeños y recurrentes (`text-[9px]` a `text-[13px]`): la interfaz es deliberadamente compacta, no usar los tamaños por defecto de Tailwind (`text-sm`, `text-xs`) donde ya hay un arbitrary value establecido para ese contexto.
-- Reutiliza los primitivos de `src/components/ui/` (`Button`, `Tooltip`...) en vez de elementos nativos a mano. Hay sitios que no lo hacen hoy (p. ej. `Modal.tsx` usa `<button>` en crudo en vez de `Button`) — corregirlo es parte del refactor.
+- Reutiliza los primitivos de `src/components/ui/` (`Button`, `Tooltip`, `Switch`, `SearchField`, `ProgressStrip`...) en vez de elementos nativos a mano.
 
 ## Datos y estado
 
@@ -60,11 +67,11 @@ Resto de carpetas:
 
 ## Backend (Rust)
 
-- Un fichero por dominio en `src-tauri/src/commands/`.
+- Un fichero por dominio en `src-tauri/src/commands/` (o una carpeta con `mod.rs` cuando el dominio es grande).
 - Comandos con `#[tauri::command]`, devolviendo `Result<T, String>` cuando pueden fallar.
 - Usa el trait `LogErr` (`log_err.rs`) para convertir errores a `String` con log automático: `.log_err("mensaje de contexto")?`.
-- La lógica específica de plataforma vive en `platform.rs`, con pares `#[cfg(target_os = "windows")]` / `#[cfg(not(target_os = "windows"))]` para la misma función cuando el comportamiento difiere.
-- Los procesos hijos se lanzan con `silent_command()` (evita que se abra una ventana de consola en Windows).
+- La lógica específica de plataforma compartida vive en el módulo `platform/` (`mod.rs`, `download.rs`, `path_env.rs`, `paths.rs`, `process.rs`), con pares `#[cfg(target_os = "windows")]` / `#[cfg(not(target_os = "windows"))]` para la misma función cuando el comportamiento difiere. Lo que solo usa un comando puede quedarse junto a él.
+- Los procesos hijos se lanzan con `silent_command()` (`platform/process.rs`; evita que se abra una ventana de consola en Windows).
 
 ## Logs y comentarios
 
@@ -99,5 +106,8 @@ Solo cambia el aspecto (`isMac`, el atributo `data-platform`); lo que depende de
 
 ## Antes de dar por terminado un cambio
 
-- Frontend: `npx tsc --noEmit` sin errores.
-- Backend: `cargo check` sin errores ni warnings nuevos.
+Lo mismo que ejecuta el CI (`.github/workflows/typecheck-lint-build.yml`):
+
+- Frontend: `pnpm exec tsc --noEmit`, `pnpm lint` y `pnpm test` sin errores (no uses `npx tsc`: falla por el `devEngines` de `package.json`).
+- Backend (en `src-tauri/`): `cargo check --all-targets`, `cargo clippy --all-targets -- -D warnings` y `cargo test` sin errores ni warnings.
+- Al publicar una versión, el tag `vX.Y.Z` debe coincidir con la versión de `package.json`, `src-tauri/tauri.conf.json` y `src-tauri/Cargo.toml`: el workflow de release falla si alguna no coincide.
