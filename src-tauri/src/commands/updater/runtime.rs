@@ -108,6 +108,7 @@ fn install_node(app_handle: &tauri::AppHandle) -> Result<(), String> {
 
     let bytes = platform::download_client()
         .and_then(|c| c.get(&url).send())
+        .and_then(|r| r.error_for_status())
         .log_err("No se pudo descargar Node.js")?
         .bytes()
         .log_err("No se pudo leer la descarga de Node.js")?;
@@ -128,29 +129,7 @@ fn install_node(app_handle: &tauri::AppHandle) -> Result<(), String> {
         return Err(format!("La descarga de Node.js está corrupta o fue alterada: la suma SHA-256 de {} no coincide con la oficial. Se descartó.", archive_file));
     }
 
-    let staging = dir.with_file_name("node.installing");
-    if staging.exists() {
-        fs::remove_dir_all(&staging).log_err("No se pudo limpiar una instalación incompleta de Node.js")?;
-    }
-    fs::create_dir_all(&staging).log_err("No se pudo crear la carpeta temporal de Node.js")?;
-
-    if let Err(e) = extract_archive(&bytes, &archive_name, &staging) {
-        let _ = fs::remove_dir_all(&staging);
-        return Err(e);
-    }
-
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        for entry in ["node", "npm", "npx"] {
-            let p = staging.join("bin").join(entry);
-            if p.exists() {
-                let _ = fs::set_permissions(&p, fs::Permissions::from_mode(0o755));
-            }
-        }
-    }
-
-    activate_dir(&staging, &dir, "Node.js")?;
+    install_archive(&bytes, &archive_name, &dir, "node.installing", &["bin/node", "bin/npm", "bin/npx"], "Node.js")?;
 
     info!("Node.js {} instalado en {:?}", version, dir);
     Ok(())
@@ -179,14 +158,24 @@ fn install_pnpm(app_handle: &tauri::AppHandle) -> Result<(), String> {
         return Err(format!("La descarga de pnpm está corrupta o fue alterada: la suma SHA-256 de {} no coincide. Se descartó.", asset));
     }
 
-    let staging = dir.with_file_name("pnpm.installing");
-    if staging.exists() {
-        fs::remove_dir_all(&staging).log_err("No se pudo limpiar una instalación incompleta de pnpm")?;
-    }
-    fs::create_dir_all(&staging).log_err("No se pudo crear la carpeta temporal de pnpm")?;
-
     // The pnpm archives have no root folder: `pnpm[.exe]` and `dist/` sit at the top.
-    if let Err(e) = extract_archive(&bytes, "", &staging) {
+    install_archive(&bytes, "", &dir, "pnpm.installing", &["pnpm"], "pnpm")?;
+    info!("pnpm {} instalado en {:?}", PNPM_VERSION, dir);
+    Ok(())
+}
+
+/// Extracts a verified archive into a fresh `staging_name` folder next to `dir`, marks the
+/// `executables` (paths relative to the archive root, without `root_entry`) as executable on
+/// Unix and swaps the result in as `dir`. A failed extraction removes the staging folder.
+#[cfg_attr(not(unix), allow(unused_variables))]
+fn install_archive(bytes: &[u8], root_entry: &str, dir: &Path, staging_name: &str, executables: &[&str], label: &str) -> Result<(), String> {
+    let staging = dir.with_file_name(staging_name);
+    if staging.exists() {
+        fs::remove_dir_all(&staging).log_err(&format!("No se pudo limpiar una instalación incompleta de {}", label))?;
+    }
+    fs::create_dir_all(&staging).log_err(&format!("No se pudo crear la carpeta temporal de {}", label))?;
+
+    if let Err(e) = extract_archive(bytes, root_entry, &staging) {
         let _ = fs::remove_dir_all(&staging);
         return Err(e);
     }
@@ -194,15 +183,15 @@ fn install_pnpm(app_handle: &tauri::AppHandle) -> Result<(), String> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let p = staging.join("pnpm");
-        if p.exists() {
-            let _ = fs::set_permissions(&p, fs::Permissions::from_mode(0o755));
+        for entry in executables {
+            let p = staging.join(entry);
+            if p.exists() {
+                let _ = fs::set_permissions(&p, fs::Permissions::from_mode(0o755));
+            }
         }
     }
 
-    activate_dir(&staging, &dir, "pnpm")?;
-    info!("pnpm {} instalado en {:?}", PNPM_VERSION, dir);
-    Ok(())
+    activate_dir(&staging, dir, label)
 }
 
 /// Swaps `staging` in as `dir`, keeping the previous folder until the swap worked so a

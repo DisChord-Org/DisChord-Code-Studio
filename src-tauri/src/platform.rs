@@ -460,8 +460,8 @@ pub fn parse_server_checksum(json: &str, filename: &str) -> Option<ServerChecksu
 
 fn fetch_server_checksum(component: &str, filename: &str) -> Option<ServerChecksum> {
     let url = format!("{}/download/{}/latest/{}/checksum", SERVER_URL, component, std::env::consts::OS);
-    let client = reqwest::blocking::Client::builder().timeout(std::time::Duration::from_secs(10)).build().ok()?;
-    let response = client.get(url).send().ok()?;
+    // A small JSON answer: keep the short per-request limit instead of the client's download one.
+    let response = download_client().ok()?.get(url).timeout(std::time::Duration::from_secs(10)).send().ok()?;
     if !response.status().is_success() {
         return None;
     }
