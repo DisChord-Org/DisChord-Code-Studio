@@ -179,11 +179,17 @@ function Update() {
         let unlisten: (() => void) | undefined;
 
         (async () => {
-            unlisten = await listen<UpdateProgressPayload>("update-progress", (event) => {
+            const stopListening = await listen<UpdateProgressPayload>("update-progress", (event) => {
                 const p = event.payload;
                 receivedLive.current.add(p.target);
                 setStates((prev) => ({ ...prev, [p.target]: toTargetState(p) }));
             });
+            if (cancelled) {
+                // Unmounted while registering: the cleanup already ran and could not remove it.
+                stopListening();
+                return;
+            }
+            unlisten = stopListening;
 
             try {
                 const snapshot = await invoke<UpdateProgressPayload[]>("get_update_state");

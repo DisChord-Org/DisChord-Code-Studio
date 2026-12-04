@@ -75,16 +75,29 @@ export const InteractiveTerminal = ({ projectName, fontFamily, active, height }:
         };
 
         (async () => {
-            // Listen before opening: the shell prints its prompt right away, before we know the id.
-            unlisten.push(await listen<PtyData>("pty-data", (event) => {
+            const unlistenData = await listen<PtyData>("pty-data", (event) => {
                 if (id === null) pendingData.push(event.payload);
                 else handleData(event.payload);
-            }));
-            unlisten.push(await listen<PtyExit>("pty-exit", (event) => {
+            });
+
+            if (disposed) {
+                unlistenData();
+                return;
+            }
+
+            unlisten.push(unlistenData);
+            const unlistenExit = await listen<PtyExit>("pty-exit", (event) => {
                 if (event.payload.id !== id) return;
                 term.writeln("\r\n\x1b[90m[el proceso de la terminal ha terminado]\x1b[0m");
                 id = null;
-            }));
+            });
+
+            if (disposed) {
+                unlistenExit();
+                return;
+            }
+
+            unlisten.push(unlistenExit);
 
             try {
                 const opened = await invoke<string>("terminal_open", { projectName, cols: term.cols, rows: term.rows, rounded });
