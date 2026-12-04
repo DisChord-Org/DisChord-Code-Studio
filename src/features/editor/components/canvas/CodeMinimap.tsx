@@ -1,7 +1,7 @@
 import { useEffect, useRef, useMemo, useState, useCallback } from "react";
 import { useConfig, buildFontFamilyCss } from "../../../settings";
 import type { MinimapViewport } from "../../types";
-import { tokenizeLine } from "./minimapTokens";
+import { tokenizeLines } from "./minimapTokens";
 
 const fontSize = 4;
 const charWidth = 2;
@@ -13,11 +13,13 @@ const minRectHeight = 18;
 
 interface CodeMinimapProps {
     text: string;
+    /** .chord files have their own string and comment rules. */
+    isChord: boolean;
     viewport?: MinimapViewport;
     onScrollTo?: (scrollTop: number) => void;
 }
 
-export const CodeMinimap = ({ text, viewport, onScrollTo }: CodeMinimapProps) => {
+export const CodeMinimap = ({ text, isChord, viewport, onScrollTo }: CodeMinimapProps) => {
     const { config } = useConfig();
     const containerRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -26,8 +28,8 @@ export const CodeMinimap = ({ text, viewport, onScrollTo }: CodeMinimapProps) =>
 
     const lines = useMemo(() => text.split('\n').slice(0, maxLines), [text]);
     const linesTokens = useMemo(
-        () => lines.map((line) => tokenizeLine(line.replace(/\t/g, tabAsSpaces))),
-        [lines]
+        () => tokenizeLines(lines.map((line) => line.replace(/\t/g, tabAsSpaces)), isChord),
+        [lines, isChord]
     );
 
     const canvasHeight = Math.max(lines.length * lineHeight, 1);

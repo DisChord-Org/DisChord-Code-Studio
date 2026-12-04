@@ -28,7 +28,8 @@ const chordLanguage = StreamLanguage.define({
                     return "string";
                 }
                 if (stream.match("{{") || stream.match("}}")) return "string";
-                if (stream.match(/^\{(?=[^"]*\})/)) {
+                // Closed on this line, or still open at its end because it goes on in the next one.
+                if (stream.match(/^\{(?=[^"]*\}|[^"}]*$)/)) {
                     state.interpolationDepth = 1;
                     return "punctuation";
                 }
@@ -75,7 +76,7 @@ const chordLanguage = StreamLanguage.define({
 
         if (stream.match(/^[0-9]+(\.[0-9]+)?/)) return "number";
 
-        if (stream.match(/^[\w@_]+/)) {
+        if (stream.match(/^[\w@À-ɏ]+/)) {
             const word = stream.current();
             if (chordKeywords.includes(word)) return "keyword";
             if (chordControlFlow.includes(word)) return "controlKeyword";

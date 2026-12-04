@@ -129,6 +129,7 @@ export const Editor = ({ projectName, onBack, onSwitchProject }: EditorInterface
                                     <>
                                         <CodeMinimap
                                             text={activeFile.content}
+                                            isChord={activeFile.name.endsWith(".chord")}
                                             viewport={minimapViewport}
                                             onScrollTo={scrollCanvasTo}
                                         />

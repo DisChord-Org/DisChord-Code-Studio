@@ -155,8 +155,22 @@ export const listOf = (raw: string): string[] => Array.from(raw.matchAll(/"([^"]
 export const quote = (value: string) => `"${value.replace(/"/g, "'")}"`;
 export const listToText = (values: string[]) => (values.length > 0 ? `[ ${values.map(quote).join(", ")} ]` : "");
 
+const operators = new Set([
+    "mas", "menos", "por", "entre", "resto", "exp", "mayor", "menor", "mayor_igual", "menor_igual",
+    "no", "igual_tipado", "igual", "y", "o",
+]);
+
+/** Whether every string in `raw` sits where an expression takes one: first, or after an operator or an opening. */
+const joinsItsStrings = (raw: string) =>
+    Array.from(raw.matchAll(/"[^"]*"?/g)).every((match) => {
+        const before = raw.slice(0, match.index).trimEnd();
+        return before === "" || /[([{,:]$/.test(before) || operators.has(/[\w@À-ɏ]*$/.exec(before)![0]);
+    });
+
 const looksLikeExpression = (raw: string) => {
-    if (/^["'[(\-\d]/.test(raw) || raw.includes('"')) return true;
+    if (/^["'[(\-\d]/.test(raw)) return true;
+    // Something like `Dijo "hola"` is plain text: written as typed it would not compile.
+    if (raw.includes('"')) return joinsItsStrings(raw);
     if (/^[\w@À-ɏ]+$/.test(raw)) {
         const corelib = getCorelib();
         return !!corelib && (corelib.literals.some((l) => l.name === raw) || corelib.keywords.includes(raw));

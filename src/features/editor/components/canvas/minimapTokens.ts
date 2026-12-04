@@ -24,12 +24,18 @@ export interface Token {
     isIdentifier?: boolean;
 }
 
-export const tokenizeLine = (line: string): Token[] => {
+/** What a .chord line leaves open for the next one. */
+type Open = "string" | "comment" | null;
+
+// DisChord has only "strings", without escapes, and both they and /* comments */ may span lines.
+const chordRe = /(\/\/.*|\/\*.*?(?:\*\/|$))|("[^"]*(?:"|$))|(\b\d+(?:\.\d+)?\b)|([\p{L}_@][\p{L}\p{N}_@]*)|([{}[\]().,;:=+\-*/%<>!&|^~?])|(\s+)/gu;
+
+const tokenizeLine = (line: string, re: RegExp, from: number): Token[] => {
     const tokens: Token[] = [];
-    tokenRe.lastIndex = 0;
+    re.lastIndex = from;
     let match: RegExpExecArray | null;
 
-    while ((match = tokenRe.exec(line)) !== null) {
+    while ((match = re.exec(line)) !== null) {
         const [, comment, string, number, identifier, punct, space] = match;
         const start = match.index;
 
@@ -58,4 +64,33 @@ export const tokenizeLine = (line: string): Token[] => {
     }
 
     return tokens;
+};
+
+const openAfter = (token: Token | undefined): Open => {
+    if (!token) return null;
+    const { text } = token;
+    if (text.startsWith('"')) return text.length > 1 && text.endsWith('"') ? null : "string";
+    return text.startsWith("/*") && !(text.length > 3 && text.endsWith("*/")) ? "comment" : null;
+};
+
+export const tokenizeLines = (lines: string[], isChord: boolean): Token[][] => {
+    if (!isChord) return lines.map((line) => tokenizeLine(line, tokenRe, 0));
+
+    let open: Open = null;
+    return lines.map((line) => {
+        const head: Token[] = [];
+        let from = 0;
+
+        if (open) {
+            const closing = open === "string" ? '"' : "*/";
+            const end = line.indexOf(closing);
+            from = end === -1 ? line.length : end + closing.length;
+            if (from > 0) head.push({ start: 0, text: line.slice(0, from), color: open === "string" ? chordTheme.string : chordTheme.comment });
+            if (end === -1) return head;
+        }
+
+        const tokens = tokenizeLine(line, chordRe, from);
+        open = openAfter(tokens[tokens.length - 1]);
+        return head.concat(tokens);
+    });
 };
