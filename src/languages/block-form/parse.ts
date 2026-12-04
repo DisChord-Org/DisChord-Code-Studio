@@ -1,6 +1,6 @@
 import { enclosingBlocks } from "../chord-context";
 import { getCorelib, type CorelibBlock, type CorelibData, type CorelibField } from "../chord-corelib";
-import { tokenize } from "../chord-lexer";
+import { skipString, tokenize } from "../chord-lexer";
 
 export interface BlockLocation {
     open: number;
@@ -80,9 +80,7 @@ const statementEnd = (text: string, from: number, to: number, keys: Set<string>)
     while (i < to) {
         const ch = text[i];
         if (ch === '"') {
-            i++;
-            while (i < to && text[i] !== '"') i += text[i] === "\\" ? 2 : 1;
-            i++;
+            i = skipString(text, i, to);
             continue;
         }
         if (text.startsWith("//", i)) {
@@ -145,16 +143,16 @@ export const parseStatements = (text: string, block: BlockLocation): Statement[]
     return statements;
 };
 
-const unquote = (value: string) => (/^"(?:[^"\\]|\\.)*"$/.test(value) ? value.slice(1, -1) : null);
+const unquote = (value: string) => (/^"[^"]*"$/.test(value) ? value.slice(1, -1) : null);
 
 export const valueOf = (text: string, statement: Statement | undefined): string =>
     statement ? text.slice(statement.valueFrom, statement.valueTo) : "";
 
 export const literalOf = (raw: string): string | null => unquote(raw.trim());
 
-export const listOf = (raw: string): string[] => Array.from(raw.matchAll(/"((?:[^"\\]|\\.)*)"/g), (m) => m[1]);
+export const listOf = (raw: string): string[] => Array.from(raw.matchAll(/"([^"]*)"/g), (m) => m[1]);
 
-export const quote = (value: string) => `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+export const quote = (value: string) => `"${value.replace(/"/g, "'")}"`;
 export const listToText = (values: string[]) => (values.length > 0 ? `[ ${values.map(quote).join(", ")} ]` : "");
 
 const looksLikeExpression = (raw: string) => {

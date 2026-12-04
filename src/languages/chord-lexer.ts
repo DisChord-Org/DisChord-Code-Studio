@@ -5,6 +5,15 @@ export interface Token {
     type: "word" | "punct";
 }
 
+/**
+ * Skips a whole string from its opening quote, interpolations included, and returns where it ends (`to`
+ * if it is still open). As in the compiler, the first quote always closes it: \ escapes nothing.
+ */
+export const skipString = (text: string, start: number, to = text.length): number => {
+    const end = text.indexOf('"', start + 1);
+    return end === -1 || end >= to ? to : end + 1;
+};
+
 export const tokenize = (text: string): Token[] => {
     const tokens: Token[] = [];
     const length = text.length;
@@ -19,9 +28,7 @@ export const tokenize = (text: string): Token[] => {
             const end = text.indexOf("*/", i + 2);
             i = end === -1 ? length : end + 2;
         } else if (ch === '"') {
-            i++;
-            while (i < length && text[i] !== '"') i += text[i] === "\\" ? 2 : 1;
-            i++;
+            i = skipString(text, i);
         } else if (/[A-Za-z_@À-ɏ]/.test(ch)) {
             const from = i;
             while (i < length && /[\w@À-ɏ]/.test(text[i])) i++;
