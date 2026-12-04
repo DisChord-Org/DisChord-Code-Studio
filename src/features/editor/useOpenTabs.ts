@@ -3,12 +3,14 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { FileNode, GotoTarget, OpenTab } from "./types";
 import { packagesTabId, shortcutsTabId } from "./types";
-import { remapPath } from "./pathUtils";
+import { remapPath } from "../../utils/Paths";
 import { addFileTab, fallbackAfterClose, remapTabs, removeDeletedTabs } from "./tabsLogic";
 import { restoreTabsSession, saveTabsSession } from "./tabsSession";
 import { chooseAction, confirmAction } from "../../utils/Dialogs";
 import { decideDiskChange, decideSaveGuard } from "./diskConflict";
 import { notify } from "../../utils/Toasts";
+
+const appWindow = getCurrentWindow();
 
 export const useOpenTabs = (projectName: string) => {
     const [openTabs, setOpenTabs] = useState<OpenTab[]>([]);
@@ -46,7 +48,7 @@ export const useOpenTabs = (projectName: string) => {
 
     useEffect(() => {
         let closing = false;
-        const unlisten = getCurrentWindow().onCloseRequested(async (event) => {
+        const unlisten = appWindow.onCloseRequested(async (event) => {
             if (closing) return;
             const dirty = openTabsRef.current.filter(t => t.isDirty);
             if (dirty.length === 0) return;
@@ -60,7 +62,7 @@ export const useOpenTabs = (projectName: string) => {
             if (!confirmed) return;
 
             closing = true;
-            await getCurrentWindow().close();
+            await appWindow.close();
         });
 
         return () => {

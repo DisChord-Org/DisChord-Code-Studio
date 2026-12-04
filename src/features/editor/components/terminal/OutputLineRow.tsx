@@ -3,7 +3,8 @@ import { memo } from "react";
 import { parseAnsi } from "./ansi";
 import { HighlightedText } from "./HighlightedText";
 import { kindIcon, kindStyle } from "./RunOutput.constants";
-import { copyText, formatClock, stripAnsi } from "./outputText";
+import { copyText } from "../../../../utils/Clipboard";
+import { formatClock, stripAnsi } from "./outputText";
 import type { OpenLocationHandler, OutputLine } from "./types";
 
 interface OutputLineRowProps {

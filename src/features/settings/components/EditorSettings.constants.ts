@@ -23,3 +23,5 @@ export const fontOptions: { value: string; label: string; description: string; i
         label: "Monoespaciada del sistema",
         description: "Usa la fuente monoespaciada por defecto de tu sistema operativo." },
 ];
+
+export const tabSizeOptions = [2, 4, 8];

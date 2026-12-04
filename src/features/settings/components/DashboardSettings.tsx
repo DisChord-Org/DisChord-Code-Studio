@@ -13,19 +13,11 @@ interface DashboardSettingsProps {
 export const DashboardSettings = ({ config, updateConfig }: DashboardSettingsProps) => {
     const totalTime = useTotalTime();
 
-    const handleOpenAppDataFolder = async () => {
+    const openFolder = async (command: string, errorMessage: string) => {
         try {
-            await invoke("open_app_data_folder");
+            await invoke(command);
         } catch (error) {
-            showError("No se pudo abrir la carpeta de datos del IDE: " + error);
-        }
-    };
-
-    const handleOpenBinariesFolder = async () => {
-        try {
-            await invoke("open_binaries_folder");
-        } catch (error) {
-            showError("No se pudo abrir la carpeta de binarios: " + error);
+            showError(errorMessage + error);
         }
     };
 
@@ -61,7 +53,7 @@ export const DashboardSettings = ({ config, updateConfig }: DashboardSettingsPro
                     <p className="text-xs text-gray-500 mt-0.5">Abre la carpeta de AppData donde se guardan la configuración y los logs.</p>
                 </div>
 
-                <Button variant="ghost" className="text-xs" onClick={handleOpenAppDataFolder}>
+                <Button variant="ghost" className="text-xs" onClick={() => openFolder("open_app_data_folder", "No se pudo abrir la carpeta de datos del IDE: ")}>
                     <i className="bi bi-folder2-open mr-1.5"></i>
                     Abrir carpeta
                 </Button>
@@ -73,7 +65,7 @@ export const DashboardSettings = ({ config, updateConfig }: DashboardSettingsPro
                     <p className="text-xs text-gray-500 mt-0.5">Abre la carpeta donde el IDE instala chord, Node.js y pnpm.</p>
                 </div>
 
-                <Button variant="ghost" className="text-xs" onClick={handleOpenBinariesFolder}>
+                <Button variant="ghost" className="text-xs" onClick={() => openFolder("open_binaries_folder", "No se pudo abrir la carpeta de binarios: ")}>
                     <i className="bi bi-folder2-open mr-1.5"></i>
                     Abrir carpeta
                 </Button>

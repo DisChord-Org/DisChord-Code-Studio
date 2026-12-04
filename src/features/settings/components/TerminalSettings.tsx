@@ -1,26 +1,16 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import type { AppConfig } from "../types";
+import { baseName, toPosix } from "../../../utils/Paths";
+import { SettingToggle } from "./SettingToggle";
+import { fitOptions, sourceOptions } from "./TerminalSettings.constants";
 
 interface TerminalSettingsProps {
     config: AppConfig;
     updateConfig: (patch: Partial<AppConfig>) => void;
 }
 
-const sourceOptions = [
-    { value: "bundled", label: "Incluida" },
-    { value: "custom", label: "Propia" },
-    { value: "none", label: "Ninguna" },
-] as const;
-
-const fitOptions = [
-    { value: "cover", label: "Cubrir todo" },
-    { value: "contain", label: "Entera, a la derecha" },
-] as const;
-
 const chipClass = (active: boolean) =>
     `px-2.5 py-1 rounded text-[11px] transition-colors ${active ? "bg-accent text-white" : "bg-white/5 text-gray-400 hover:bg-white/10"}`;
-
-const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
 
 export const TerminalSettings = ({ config, updateConfig }: TerminalSettingsProps) => {
     const hasImage = config.terminal_background_source !== "none";
@@ -64,7 +54,7 @@ export const TerminalSettings = ({ config, updateConfig }: TerminalSettingsProps
                             Elegir imagen…
                         </button>
                         <span className="text-xs text-gray-500 font-mono truncate" title={config.terminal_background_image}>
-                            {config.terminal_background_image ? fileName(config.terminal_background_image) : "Ninguna elegida (se usa la incluida)"}
+                            {config.terminal_background_image ? baseName(toPosix(config.terminal_background_image)) : "Ninguna elegida (se usa la incluida)"}
                         </span>
                     </div>
                 )}
@@ -73,24 +63,12 @@ export const TerminalSettings = ({ config, updateConfig }: TerminalSettingsProps
             {hasImage && (
                 <>
                     <div className="py-3 border-b border-white/5">
-                        <button
-                            onClick={() => updateConfig({ terminal_background_animated: !config.terminal_background_animated })}
-                            className="w-full flex items-center justify-between text-left"
-                        >
-                            <div>
-                                <p className="text-sm text-gray-200 font-medium mb-0.5">Animar la imagen</p>
-                                <p className="text-xs text-gray-500">
-                                    Un GIF animado hace trabajar a la gráfica sin parar. Se detiene solo cuando la ventana no está en uso; apágalo para ahorrar más.
-                                </p>
-                            </div>
-                            <span
-                                className={`shrink-0 ml-3 w-9 h-5 rounded-full p-0.5 transition-colors ${config.terminal_background_animated ? "bg-accent" : "bg-white/10"}`}
-                            >
-                                <span
-                                    className={`block w-4 h-4 rounded-full bg-white transition-transform ${config.terminal_background_animated ? "translate-x-4" : "translate-x-0"}`}
-                                />
-                            </span>
-                        </button>
+                        <SettingToggle
+                            checked={config.terminal_background_animated}
+                            onToggle={() => updateConfig({ terminal_background_animated: !config.terminal_background_animated })}
+                            title="Animar la imagen"
+                            description="Un GIF animado hace trabajar a la gráfica sin parar. Se detiene solo cuando la ventana no está en uso; apágalo para ahorrar más."
+                        />
                     </div>
 
                     <div className="py-3 border-b border-white/5">

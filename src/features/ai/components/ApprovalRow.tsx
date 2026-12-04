@@ -2,18 +2,13 @@ import { memo, useEffect, useRef } from "react";
 import { Button } from "../../../components/ui";
 import type { AiItem } from "../types";
 import { AmayaSide } from "./AiMessageRow";
+import { titles } from "./ApprovalRow.constants";
 
 interface ApprovalRowProps {
     item: Extract<AiItem, { kind: "approval" }>;
     avatar: boolean;
     onRespond: (commandId: string, approved: boolean) => void;
 }
-
-const titles: Record<string, string> = {
-    run_command: "Ejecutar un comando",
-    write_file: "Escribir un archivo",
-    edit_file: "Editar un archivo",
-};
 
 const diffStyle = (line: string) =>
     line.startsWith("+ ") ? "bg-green-500/10 text-green-300" : line.startsWith("- ") ? "bg-red-500/10 text-red-300" : "text-gray-500";

@@ -3,7 +3,7 @@ use std::path::Path;
 
 use log::info;
 
-use crate::paths::{is_inside_project, resolve_in_project};
+use crate::paths::{is_inside_project, resolve_in_project, to_slashes};
 use crate::log_err::LogErr;
 
 const INVALID_NAME_CHARS: &[char] = &['/', '\\', '<', '>', ':', '"', '|', '?', '*', '\0'];
@@ -31,7 +31,7 @@ fn relocate(app_handle: &tauri::AppHandle, project_name: &str, from: &str, targe
     let source = resolve_in_project(app_handle, project_name, from)?;
     let destination_dir = resolve_in_project(app_handle, project_name, target_dir)?;
     let destination = destination_dir.join(new_name);
-    let new_relative = Path::new(target_dir).join(new_name).to_string_lossy().replace('\\', "/");
+    let new_relative = to_slashes(&Path::new(target_dir).join(new_name));
 
     if !source.exists() {
         return Err("El elemento no existe.".into());

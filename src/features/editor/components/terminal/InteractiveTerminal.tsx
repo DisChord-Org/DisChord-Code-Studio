@@ -6,6 +6,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { WebglAddon } from "@xterm/addon-webgl";
 import "@xterm/xterm/css/xterm.css";
 import { buildFontFamilyCss } from "../../../settings";
+import { copyText } from "../../../../utils/Clipboard";
 import { notify } from "../../../../utils/Toasts";
 import { matchesShortcut } from "../../../shortcuts";
 import { terminalFontSize, terminalTheme } from "./InteractiveTerminal.constants";
@@ -55,7 +56,7 @@ export const InteractiveTerminal = ({ projectName, fontFamily, active, height }:
         term.attachCustomKeyEventHandler((e) => {
             if (e.type !== "keydown") return true;
             if (matchesShortcut(e, "terminal.copy") && term.hasSelection()) {
-                navigator.clipboard.writeText(term.getSelection()).catch((error) => notify("error", "No se pudo copiar al portapapeles.", [String(error)]));
+                copyText(term.getSelection());
                 return false;
             }
             if (matchesShortcut(e, "terminal.paste")) {

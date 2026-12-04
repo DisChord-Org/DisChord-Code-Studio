@@ -1,6 +1,6 @@
 import type { EditorView } from "codemirror";
 import { invoke } from "@tauri-apps/api/core";
-import { baseName, toPosix } from "./pathUtils";
+import { baseName, toPosix } from "../../utils/Paths";
 import { packagesTabId, shortcutsTabId, type OpenTab } from "./types";
 
 interface SavedTab {

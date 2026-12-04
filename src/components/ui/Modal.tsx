@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button } from "./Button";
+import { ModalShell } from "./ModalShell";
 
 interface ModalProps {
     isOpen: boolean;
@@ -52,32 +53,24 @@ export const Modal = ({ isOpen, title, placeholder, message, detail, onClose, on
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[100]" onMouseDown={onClose}>
-            <div
-                role={asksForText ? "dialog" : "alertdialog"}
-                aria-modal="true"
-                aria-label={title}
-                className="bg-panel border border-border p-6 rounded-xl w-full max-w-sm shadow-2xl animate-in fade-in zoom-in duration-200"
-                onMouseDown={(e) => e.stopPropagation()}
-            >
-                <h2 className={`text-white font-bold ${asksForText ? "mb-4" : "mb-2"}`}>{title}</h2>
-                {message && <p className={`text-sm text-gray-400 break-words ${detail ? "mb-2" : "mb-5"}`}>{message}</p>}
-                {detail && <p className="text-xs text-red-400/90 mb-5 break-words">{detail}</p>}
-                {asksForText && (
-                    <input
-                        autoFocus
-                        className="w-full bg-border border border-border-strong rounded p-2 text-white outline-none focus:border-accent mb-4"
-                        placeholder={placeholder}
-                        value={value}
-                        onChange={(e) => setValue(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && handleConfirm()}
-                    />
-                )}
-                <div className="flex justify-end gap-2">
-                    {!hideCancel && <Button variant="ghost" className="" autoFocus={danger && !asksForText} onClick={onClose}>Cancelar</Button>}
-                    <Button variant={danger ? "danger" : "primary"} className="" onClick={handleConfirm}>{confirmLabel ? confirmLabel : 'Confirmar'}</Button>
-                </div>
+        <ModalShell maxWidth="max-w-sm" role={asksForText ? "dialog" : "alertdialog"} label={title} onDismiss={onClose}>
+            <h2 className={`text-white font-bold ${asksForText ? "mb-4" : "mb-2"}`}>{title}</h2>
+            {message && <p className={`text-sm text-gray-400 break-words ${detail ? "mb-2" : "mb-5"}`}>{message}</p>}
+            {detail && <p className="text-xs text-red-400/90 mb-5 break-words">{detail}</p>}
+            {asksForText && (
+                <input
+                    autoFocus
+                    className="w-full bg-border border border-border-strong rounded p-2 text-white outline-none focus:border-accent mb-4"
+                    placeholder={placeholder}
+                    value={value}
+                    onChange={(e) => setValue(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleConfirm()}
+                />
+            )}
+            <div className="flex justify-end gap-2">
+                {!hideCancel && <Button variant="ghost" className="" autoFocus={danger && !asksForText} onClick={onClose}>Cancelar</Button>}
+                <Button variant={danger ? "danger" : "primary"} className="" onClick={handleConfirm}>{confirmLabel ? confirmLabel : 'Confirmar'}</Button>
             </div>
-        </div>
+        </ModalShell>
     );
 };

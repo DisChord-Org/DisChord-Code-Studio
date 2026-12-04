@@ -3,10 +3,10 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
-import { Button, ListGroup, ListRow, Title, WindowControls, controlsOnLeft } from "../components/ui";
+import { Button, ListGroup, Title, WindowControls, controlsOnLeft } from "../components/ui";
 import { SystemMonitorRings } from "../features/system-monitor";
-import { targetMeta, statusText } from "./Update.constants";
-import { formatBytes } from "../utils/Bytes";
+import { settledPhases, spanishTimeZones, targetOrder } from "./Update.constants";
+import { UpdateRow } from "./UpdateRow";
 
 export type Phase =
     | "idle"
@@ -29,7 +29,7 @@ interface UpdateProgressPayload {
     message?: string;
 }
 
-interface TargetState {
+export interface TargetState {
     phase: Phase;
     percent?: number;
     currentBytes?: number;
@@ -38,16 +38,8 @@ interface TargetState {
     message?: string;
 }
 
-interface UpdateRow {
-    target: TargetKey;
-    state: TargetState;
-};
+const appWindow = getCurrentWindow();
 
-const targetOrder: TargetKey[] = ["ide", "cli", "compiler", "node", "pnpm"];
-const settledPhases: Phase[] = ["up_to_date", "done", "error"];
-const activePhases: Phase[] = ["checking", "downloading", "installing"];
-
-const spanishTimeZones = ["Europe/Madrid", "Atlantic/Canary", "Africa/Ceuta"];
 const networkErrorPattern = /error sending request|connect|timed out|timeout|dns|network|tcp|resolve|conexi|red\b|descarga/i;
 
 type LeagueBlock = "blocked" | "unknown";
@@ -80,98 +72,12 @@ function toTargetState(p: UpdateProgressPayload): TargetState {
     };
 }
 
-const UpdateRow = ({ target, state }: UpdateRow) => {
-    const meta = targetMeta[target];
-    const isActive = activePhases.includes(state.phase);
-    const isDone = state.phase === "done" || state.phase === "up_to_date";
-    const isError = state.phase === "error";
-
-    const barWidth = state.phase === "checking"
-        ? 35
-        : Math.max(state.percent ?? (state.phase === "installing" ? 100 : 4), 4);
-
-    const statusColor = isError
-        ? "text-red-400"
-        : isDone
-        ? "text-emerald-400"
-        : isActive
-        ? "text-accent-light"
-        : "text-gray-500";
-
-    const progressLabel = state.phase === "downloading" && state.totalBytes
-        ? `${formatBytes(state.currentBytes ?? 0)} / ${formatBytes(state.totalBytes)}`
-        : state.percent !== undefined
-        ? `${Math.round(state.percent)}%`
-        : "";
-
-    return (
-        <ListRow inset="lg" className="overflow-hidden">
-            <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3.5 min-w-0 ml-1">
-                    <i className={`bi ${meta.icon} text-sm shrink-0 transition-colors duration-300 ${statusColor}`}></i>
-                    <div className="min-w-0">
-                        <div className="flex items-center gap-2 min-w-0">
-                            <p className="text-sm font-medium text-white truncate">{meta.label}</p>
-                            {state.version && (
-                                <span
-                                    className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold leading-none tabular-nums transition-colors ${
-                                        isActive ? "bg-accent/15 text-accent-light" : "bg-white/[0.05] text-gray-400"
-                                    }`}
-                                >
-                                    {isActive ? "→ " : ""}v{state.version}
-                                </span>
-                            )}
-                        </div>
-                        <p className="text-[11px] text-gray-600 truncate">{meta.desc}</p>
-                    </div>
-                </div>
-
-                <div className="shrink-0 mr-1 flex flex-col items-end gap-0.5">
-                    <div className="flex items-center gap-3.5">
-                        <span className={`text-[11px] font-medium ${statusColor}`}>
-                            {statusText[state.phase]}
-                        </span>
-                        {isDone && (
-                            <i className="bi bi-check-circle-fill text-emerald-400 text-sm animate-in zoom-in duration-300"></i>
-                        )}
-                        {isError && (
-                            <i className="bi bi-exclamation-circle-fill text-red-400 text-sm animate-in zoom-in duration-300"></i>
-                        )}
-                    </div>
-                    {isActive && progressLabel && (
-                        <span className="text-[10px] text-gray-600 font-mono">{progressLabel}</span>
-                    )}
-                </div>
-            </div>
-
-            {isError && state.message && (
-                <p className="mt-1.5 text-[11px] text-red-400/80 truncate" title={state.message}>
-                    {state.message}
-                </p>
-            )}
-
-            {isActive && (
-                <div className="absolute left-0 right-0 bottom-0 h-[2px] bg-white/5 animate-in fade-in duration-300">
-                    <div
-                        className={`relative h-full bg-accent overflow-hidden transition-all duration-500 ease-out ${
-                            state.phase === "checking" || state.phase === "installing" ? "animate-pulse" : ""
-                        }`}
-                        style={{ width: `${barWidth}%` }}
-                    >
-                        <span className="progress-shimmer" />
-                    </div>
-                </div>
-            )}
-        </ListRow>
-    );
-};
-
 function Update() {
     const [states, setStates] = useState<Record<TargetKey, TargetState>>(initialState());
     const receivedLive = useRef<Set<TargetKey>>(new Set());
 
     useEffect(() => {
-        invoke("mark_update_window_ready").catch((e) => console.error(e));
+        invoke("mark_update_window_ready").catch(console.error);
     }, []);
 
     useEffect(() => {
@@ -226,7 +132,7 @@ function Update() {
     useEffect(() => {
         if (!nothingChanged) return;
         const timer = setTimeout(() => {
-            getCurrentWindow().close();
+            appWindow.close();
         }, 1600);
         return () => clearTimeout(timer);
     }, [nothingChanged]);
@@ -289,13 +195,13 @@ function Update() {
     }, [autoRestartSeconds]);
 
     const handleClose = () => {
-        getCurrentWindow().close();
+        appWindow.close();
     };
 
     const handleRetry = () => {
         setStates(initialState());
         receivedLive.current.clear();
-        invoke("start_full_update").catch((e) => console.error(e));
+        invoke("start_full_update").catch(console.error);
     };
 
     const cancelAutoRestart = () => setAutoRestartSeconds(null);

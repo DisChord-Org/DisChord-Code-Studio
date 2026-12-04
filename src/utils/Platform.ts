@@ -9,3 +9,6 @@ export const forcedPlatform: "macos" | "windows" | "linux" | null = import.meta.
 
 /** Whether the app is running on macOS. Synchronous on purpose: shortcuts are formatted while rendering. */
 export const isMac = forcedPlatform ? forcedPlatform === "macos" : /Macintosh|Mac OS X/i.test(navigator.userAgent);
+
+/** Whether the app really runs on Windows. It decides how paths are read, so `forcedPlatform` does not apply. */
+export const isWindows = /Windows/i.test(navigator.userAgent);

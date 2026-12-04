@@ -4,10 +4,11 @@ import type { AppConfig } from "../types";
 import { buildFontFamilyCss, isFontAvailable } from "../font";
 import { downloadFont, downloadableFonts, removeDownloadedFont } from "../localFonts";
 import { useShortcutLabel } from "../../shortcuts";
-import { fontOptions } from "./EditorSettings.constants";
+import { fontOptions, tabSizeOptions } from "./EditorSettings.constants";
+import { SettingToggle } from "./SettingToggle";
+import { optionButton } from "./optionButton";
 
 const previewText = "var chord tipo texto es \"DisChord\"";
-const tabSizeOptions = [2, 4, 8];
 const minFontSize = 8;
 const maxFontSize = 32;
 
@@ -252,35 +253,21 @@ export const EditorSettings = ({ config, updateConfig }: EditorSettingsProps) =>
                     Ancho de cada nivel de sangría{config.editor_use_tabs ? " (cómo se dibuja cada tabulador)" : " (espacios que se insertan con Tab)"}.
                 </p>
 
-                <button
-                    onClick={() => updateConfig({ editor_use_tabs: !config.editor_use_tabs })}
-                    className="w-full flex items-center justify-between text-left mb-3"
-                >
-                    <div>
-                        <p className="text-[12px] text-gray-200 mb-0.5">Usar tabuladores</p>
-                        <p className="text-[10px] text-gray-500">
-                            Inserta un carácter de tabulación en vez de varios espacios al indentar.
-                        </p>
-                    </div>
-                    <span
-                        className={`shrink-0 ml-3 w-9 h-5 rounded-full p-0.5 transition-colors ${config.editor_use_tabs ? "bg-accent" : "bg-white/10"}`}
-                    >
-                        <span
-                            className={`block w-4 h-4 rounded-full bg-white transition-transform ${config.editor_use_tabs ? "translate-x-4" : "translate-x-0"}`}
-                        />
-                    </span>
-                </button>
+                <SettingToggle
+                    checked={config.editor_use_tabs}
+                    onToggle={() => updateConfig({ editor_use_tabs: !config.editor_use_tabs })}
+                    title="Usar tabuladores"
+                    description="Inserta un carácter de tabulación en vez de varios espacios al indentar."
+                    variant="sub"
+                    className="mb-3"
+                />
 
                 <div className="flex items-center gap-1.5">
                     {tabSizeOptions.map((size) => (
                         <button
                             key={size}
                             onClick={() => updateConfig({ editor_tab_size: size })}
-                            className={`min-w-[56px] px-3 py-1.5 rounded-md border text-[12px] font-mono transition-colors
-                                ${config.editor_tab_size === size
-                                    ? "bg-accent/10 border-accent/40 text-white"
-                                    : "bg-white/[0.02] border-white/[0.06] text-gray-400 hover:bg-white/[0.04] hover:text-gray-200"
-                                }`}
+                            className={optionButton(config.editor_tab_size === size, "min-w-[56px] font-mono")}
                         >
                             {size}
                         </button>
@@ -295,125 +282,59 @@ export const EditorSettings = ({ config, updateConfig }: EditorSettingsProps) =>
                     Con la ventana maximizada se ven siempre. Si la reduces, por defecto se ocultan para dar más espacio al código.
                 </p>
 
-                <button
-                    onClick={() => updateConfig({ editor_keep_minimap: !config.editor_keep_minimap })}
-                    className="w-full flex items-center justify-between text-left"
-                >
-                    <div>
-                        <p className="text-[12px] text-gray-200 mb-0.5">Mantener el minimapa y la barra de desplazamiento</p>
-                        <p className="text-[10px] text-gray-500">Los muestra aunque el editor no esté maximizado.</p>
-                    </div>
-                    <span
-                        className={`shrink-0 ml-3 w-9 h-5 rounded-full p-0.5 transition-colors ${config.editor_keep_minimap ? "bg-accent" : "bg-white/10"}`}
-                    >
-                        <span
-                            className={`block w-4 h-4 rounded-full bg-white transition-transform ${config.editor_keep_minimap ? "translate-x-4" : "translate-x-0"}`}
-                        />
-                    </span>
-                </button>
+                <SettingToggle
+                    checked={config.editor_keep_minimap}
+                    onToggle={() => updateConfig({ editor_keep_minimap: !config.editor_keep_minimap })}
+                    title="Mantener el minimapa y la barra de desplazamiento"
+                    description="Los muestra aunque el editor no esté maximizado."
+                    variant="sub"
+                />
 
                 <div className="h-3" />
 
-                <button
-                    onClick={() => updateConfig({ editor_keep_statusbar: !config.editor_keep_statusbar })}
-                    className="w-full flex items-center justify-between text-left"
-                >
-                    <div>
-                        <p className="text-[12px] text-gray-200 mb-0.5">Mantener la barra de estado</p>
-                        <p className="text-[10px] text-gray-500">La muestra aunque el editor no esté maximizado.</p>
-                    </div>
-                    <span
-                        className={`shrink-0 ml-3 w-9 h-5 rounded-full p-0.5 transition-colors ${config.editor_keep_statusbar ? "bg-accent" : "bg-white/10"}`}
-                    >
-                        <span
-                            className={`block w-4 h-4 rounded-full bg-white transition-transform ${config.editor_keep_statusbar ? "translate-x-4" : "translate-x-0"}`}
-                        />
-                    </span>
-                </button>
+                <SettingToggle
+                    checked={config.editor_keep_statusbar}
+                    onToggle={() => updateConfig({ editor_keep_statusbar: !config.editor_keep_statusbar })}
+                    title="Mantener la barra de estado"
+                    description="La muestra aunque el editor no esté maximizado."
+                    variant="sub"
+                />
             </div>
 
             <div className="py-3 border-b border-white/5">
-                <button
-                    onClick={() => updateConfig({ editor_final_newline: !config.editor_final_newline })}
-                    className="w-full flex items-center justify-between text-left"
-                >
-                    <div>
-                        <p className="text-sm text-gray-200 font-medium mb-0.5">Línea vacía al final del archivo</p>
-                        <p className="text-xs text-gray-500">
-                            Al guardar, añade un salto de línea al final si el archivo no lo tiene. Si ya lo tiene, no toca nada.
-                        </p>
-                    </div>
-                    <span
-                        className={`shrink-0 ml-3 w-9 h-5 rounded-full p-0.5 transition-colors ${config.editor_final_newline ? "bg-accent" : "bg-white/10"}`}
-                    >
-                        <span
-                            className={`block w-4 h-4 rounded-full bg-white transition-transform ${config.editor_final_newline ? "translate-x-4" : "translate-x-0"}`}
-                        />
-                    </span>
-                </button>
+                <SettingToggle
+                    checked={config.editor_final_newline}
+                    onToggle={() => updateConfig({ editor_final_newline: !config.editor_final_newline })}
+                    title="Línea vacía al final del archivo"
+                    description="Al guardar, añade un salto de línea al final si el archivo no lo tiene. Si ya lo tiene, no toca nada."
+                />
             </div>
 
             <div className="py-3 border-b border-white/5">
-                <button
-                    onClick={() => updateConfig({ editor_live_diagnostics: !config.editor_live_diagnostics })}
-                    className="w-full flex items-center justify-between text-left"
-                >
-                    <div>
-                        <p className="text-sm text-gray-200 font-medium mb-0.5">Errores mientras escribes</p>
-                        <p className="text-xs text-gray-500">
-                            Subraya los errores del compilador en los archivos .chord sin tener que ejecutar ni guardar.
-                        </p>
-                    </div>
-                    <span
-                        className={`shrink-0 ml-3 w-9 h-5 rounded-full p-0.5 transition-colors ${config.editor_live_diagnostics ? "bg-accent" : "bg-white/10"}`}
-                    >
-                        <span
-                            className={`block w-4 h-4 rounded-full bg-white transition-transform ${config.editor_live_diagnostics ? "translate-x-4" : "translate-x-0"}`}
-                        />
-                    </span>
-                </button>
+                <SettingToggle
+                    checked={config.editor_live_diagnostics}
+                    onToggle={() => updateConfig({ editor_live_diagnostics: !config.editor_live_diagnostics })}
+                    title="Errores mientras escribes"
+                    description="Subraya los errores del compilador en los archivos .chord sin tener que ejecutar ni guardar."
+                />
             </div>
 
             <div className="py-3 border-b border-white/5">
-                <button
-                    onClick={() => updateConfig({ editor_block_form: !config.editor_block_form })}
-                    className="w-full flex items-center justify-between text-left"
-                >
-                    <div>
-                        <p className="text-sm text-gray-200 font-medium mb-0.5">Formulario de bloques</p>
-                        <p className="text-xs text-gray-500">
-                            Muestra un formulario con los campos de cada bloque (como enviar mensaje) mientras tienes el cursor dentro, para rellenarlos sin escribir las claves.
-                        </p>
-                    </div>
-                    <span
-                        className={`shrink-0 ml-3 w-9 h-5 rounded-full p-0.5 transition-colors ${config.editor_block_form ? "bg-accent" : "bg-white/10"}`}
-                    >
-                        <span
-                            className={`block w-4 h-4 rounded-full bg-white transition-transform ${config.editor_block_form ? "translate-x-4" : "translate-x-0"}`}
-                        />
-                    </span>
-                </button>
+                <SettingToggle
+                    checked={config.editor_block_form}
+                    onToggle={() => updateConfig({ editor_block_form: !config.editor_block_form })}
+                    title="Formulario de bloques"
+                    description="Muestra un formulario con los campos de cada bloque (como enviar mensaje) mientras tienes el cursor dentro, para rellenarlos sin escribir las claves."
+                />
             </div>
 
             <div className="py-3 border-b border-white/5">
-                <button
-                    onClick={() => updateConfig({ editor_word_wrap: !config.editor_word_wrap })}
-                    className="w-full flex items-center justify-between text-left"
-                >
-                    <div>
-                        <p className="text-sm text-gray-200 font-medium mb-0.5">Ajuste de línea</p>
-                        <p className="text-xs text-gray-500">
-                            Envuelve las líneas largas en vez de mostrar scroll horizontal.{wrapShortcut && <> Atajo: <span className="font-mono">{wrapShortcut}</span>.</>}
-                        </p>
-                    </div>
-                    <span
-                        className={`shrink-0 ml-3 w-9 h-5 rounded-full p-0.5 transition-colors ${config.editor_word_wrap ? "bg-accent" : "bg-white/10"}`}
-                    >
-                        <span
-                            className={`block w-4 h-4 rounded-full bg-white transition-transform ${config.editor_word_wrap ? "translate-x-4" : "translate-x-0"}`}
-                        />
-                    </span>
-                </button>
+                <SettingToggle
+                    checked={config.editor_word_wrap}
+                    onToggle={() => updateConfig({ editor_word_wrap: !config.editor_word_wrap })}
+                    title="Ajuste de línea"
+                    description={<>Envuelve las líneas largas en vez de mostrar scroll horizontal.{wrapShortcut && <> Atajo: <span className="font-mono">{wrapShortcut}</span>.</>}</>}
+                />
             </div>
         </div>
     );

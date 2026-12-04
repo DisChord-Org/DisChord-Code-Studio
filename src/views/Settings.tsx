@@ -17,7 +17,7 @@ import {
 import { ShortcutSettings } from "../features/shortcuts";
 import { sectionTitles } from "./Settings.constants";
 
-const SECTION_PREFIX = "section:";
+const sectionPrefix = "section:";
 
 interface SettingsProps {
     onBack: () => void;
@@ -29,12 +29,12 @@ function Settings({ onBack }: SettingsProps) {
     const [editingJson, setEditingJson] = useState(false);
     const { sections, saveSection } = useConfigSections(config.advanced_mode);
 
-    const loadedSection = section.startsWith(SECTION_PREFIX)
+    const loadedSection = section.startsWith(sectionPrefix)
         ? sections.find((s) => sectionNavKey(s.schema.id) === section)
         : undefined;
 
     useEffect(() => {
-        if (section.startsWith(SECTION_PREFIX) && sections.length > 0 && !loadedSection) setSection("advanced");
+        if (section.startsWith(sectionPrefix) && sections.length > 0 && !loadedSection) setSection("advanced");
     }, [section, sections, loadedSection]);
 
     return (
@@ -67,7 +67,7 @@ function Settings({ onBack }: SettingsProps) {
                     />
 
                     <main className="custom-scrollbar flex-1 overflow-y-auto p-10">
-                        <Title>{loadedSection ? loadedSection.schema.title : section.startsWith(SECTION_PREFIX) ? "" : sectionTitles[section as keyof typeof sectionTitles]}</Title>
+                        <Title>{loadedSection ? loadedSection.schema.title : section.startsWith(sectionPrefix) ? "" : sectionTitles[section as keyof typeof sectionTitles]}</Title>
 
                         {section === "dashboard" ? (
                             <DashboardSettings config={config} updateConfig={updateConfig} />
@@ -81,7 +81,7 @@ function Settings({ onBack }: SettingsProps) {
                             <AdvancedSettings config={config} updateConfig={updateConfig} />
                         ) : loadedSection ? (
                             <ConfigSectionForm section={loadedSection} onChange={(values) => saveSection(loadedSection.schema.id, values)} />
-                        ) : section.startsWith(SECTION_PREFIX) ? null : (
+                        ) : section.startsWith(sectionPrefix) ? null : (
                             <LogsSettings config={config} updateConfig={updateConfig} />
                         )}
                     </main>

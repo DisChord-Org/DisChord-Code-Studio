@@ -67,7 +67,7 @@ export const NameInput = ({ initial = "", onSubmit, onCancel, onValueChange }: N
                 }}
                 onBlur={() => (error ? cancel() : submit())}
                 onClick={(e) => e.stopPropagation()}
-                className={`w-full h-5 px-1 text-[12px] text-white bg-[#0B0E14] rounded-sm outline-none border ${error ? "border-red-500" : "border-accent"}`}
+                className={`w-full h-5 px-1 text-[12px] text-white bg-app-bg rounded-sm outline-none border ${error ? "border-red-500" : "border-accent"}`}
             />
             {error && (
                 <div className="absolute left-0 right-0 top-full mt-px z-30 px-1.5 py-1 text-[10px] leading-tight text-red-200 bg-red-950 border border-red-500 rounded-sm whitespace-normal">

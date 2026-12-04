@@ -1,24 +1,18 @@
+import { Switch } from "../../../components/ui";
 import type { ConfigField, ConfigFieldValue, ConfigSection } from "../configSections";
+import { SettingToggle } from "./SettingToggle";
+import { optionButton } from "./optionButton";
 
 interface ConfigSectionFormProps {
     section: ConfigSection;
     onChange: (values: Record<string, ConfigFieldValue>) => void;
 }
 
-const optionButton = (active: boolean) =>
-    `px-3 py-1.5 rounded-md border text-[12px] transition-colors ${
-        active
-            ? "bg-accent/10 border-accent/40 text-white"
-            : "bg-white/[0.02] border-white/[0.06] text-gray-400 hover:bg-white/[0.04] hover:text-gray-200"
-    }`;
-
 const FieldControl = ({ field, value, onChange }: { field: ConfigField; value: ConfigFieldValue; onChange: (value: ConfigFieldValue) => void }) => {
     switch (field.type) {
         case "boolean":
             return (
-                <span className={`shrink-0 w-9 h-5 rounded-full p-0.5 transition-colors ${value ? "bg-accent" : "bg-white/10"}`}>
-                    <span className={`block w-4 h-4 rounded-full bg-white transition-transform ${value ? "translate-x-4" : "translate-x-0"}`} />
-                </span>
+                <Switch checked={Boolean(value)} />
             );
         case "select":
             return (
@@ -62,13 +56,13 @@ export const ConfigSectionForm = ({ section, onChange }: ConfigSectionFormProps)
             if (field.type === "boolean") {
                 return (
                     <div key={field.key} className="py-3 border-b border-white/5">
-                        <button onClick={() => setValue(!value)} className="w-full flex items-center justify-between text-left">
-                            <div>
-                                <p className="text-sm text-gray-200 font-medium mb-0.5">{field.label}</p>
-                                {field.description && <p className="text-xs text-gray-500">{field.description}</p>}
-                            </div>
-                            <span className="ml-3"><FieldControl field={field} value={value} onChange={setValue} /></span>
-                        </button>
+                        <SettingToggle
+                            checked={Boolean(value)}
+                            onToggle={() => setValue(!value)}
+                            title={field.label}
+                            description={field.description}
+                            control={<span className="ml-3"><FieldControl field={field} value={value} onChange={setValue} /></span>}
+                        />
                     </div>
                 );
             }

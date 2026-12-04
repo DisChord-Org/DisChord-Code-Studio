@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { notify } from "../../utils/Toasts";
+import { copyText } from "../../utils/Clipboard";
 
 const copiedMs = 1500;
 
@@ -7,13 +7,11 @@ export const useCopy = (getText: () => string) => {
     const [copied, setCopied] = useState(false);
 
     const copy = () =>
-        navigator.clipboard.writeText(getText()).then(
-            () => {
-                setCopied(true);
-                setTimeout(() => setCopied(false), copiedMs);
-            },
-            (error) => notify("error", "No se pudo copiar al portapapeles.", [String(error)]),
-        );
+        copyText(getText()).then((ok) => {
+            if (!ok) return;
+            setCopied(true);
+            setTimeout(() => setCopied(false), copiedMs);
+        });
 
     return { copied, copy };
 };

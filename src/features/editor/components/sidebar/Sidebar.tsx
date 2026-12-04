@@ -12,7 +12,7 @@ import { useFileOperations } from "./useFileOperations";
 import { useSidebarDrag } from "./useSidebarDrag";
 import { useTimedNotice } from "./useTimedNotice";
 import { useResizablePanel } from "../../useResizablePanel";
-import { parentPath } from "../../pathUtils";
+import { parentPath } from "../../../../utils/Paths";
 import { matchesShortcut } from "../../../shortcuts";
 
 interface SidebarProps {

@@ -1,17 +1,21 @@
-/** Separator the backend uses for the relative paths it hands out. */
-/** Project paths use `/` everywhere (the backend hands them out like that and Windows accepts it). */
-export const toPosix = (path: string) => path.replace(/\\/g, "/");
+import { isWindows } from "./Platform";
+
+/**
+ * Project paths use `/` everywhere: the backend hands them out like that and Windows accepts it. Only on
+ * Windows is `\` a separator; elsewhere it is part of a file name. Run system paths through this first.
+ */
+export const toPosix = (path: string) => (isWindows ? path.replace(/\\/g, "/") : path);
 
 export const joinPath = (dir: string, name: string) => (dir ? `${dir}/${name}` : name);
 
 export const parentPath = (path: string) => {
-    const cut = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
+    const cut = path.lastIndexOf("/");
     return cut === -1 ? "" : path.slice(0, cut);
 };
 
-export const baseName = (path: string) => path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
+export const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
-const isInside = (path: string, dir: string) => path.startsWith(`${dir}/`) || path.startsWith(`${dir}\\`);
+const isInside = (path: string, dir: string) => path.startsWith(`${dir}/`);
 
 /** Whether `path` is `dir` itself or lives somewhere under it. */
 export const isSameOrInside = (path: string, dir: string) => path === dir || isInside(path, dir);

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { FileNode } from "../../types";
-import { isSameOrInside, joinPath, remapPath } from "../../pathUtils";
+import { isSameOrInside, joinPath, remapPath } from "../../../../utils/Paths";
 import { confirmAction } from "../../../../utils/Dialogs";
 
 export interface CreatingState {

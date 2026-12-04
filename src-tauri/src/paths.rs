@@ -14,6 +14,11 @@ pub fn workflows_root(app_handle: &tauri::AppHandle) -> PathBuf {
     path
 }
 
+pub fn to_slashes(path: &Path) -> String {
+    let text = path.to_string_lossy();
+    if cfg!(windows) { text.replace('\\', "/") } else { text.into_owned() }
+}
+
 pub fn project_path(app_handle: &tauri::AppHandle, project_name: &str) -> PathBuf {
     let mut path = workflows_root(app_handle);
     path.push(project_name);

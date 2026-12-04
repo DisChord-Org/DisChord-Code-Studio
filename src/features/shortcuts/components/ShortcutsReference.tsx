@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Badge, EmptyState, Label, ListGroup, ListRow, TabPage } from "../../../components/ui";
+import { Badge, EmptyState, Label, ListGroup, ListRow, SearchField, TabPage } from "../../../components/ui";
 import { fixedShortcuts, groupLabels, groupOrder, shortcutDefinitions } from "../definitions";
 import { useKeybindings } from "../store";
 import type { ShortcutGroup } from "../types";
@@ -51,15 +51,7 @@ export const ShortcutsReference = ({ onClose }: ShortcutsReferenceProps) => {
             description="Los atajos activos ahora mismo. Puedes cambiarlos en Ajustes → Atajos."
             onClose={onClose}
             headerExtra={
-                <div className="mt-4 flex items-center gap-2.5 border-b border-white/10 focus-within:border-accent/60 pb-2 transition-colors">
-                    <i className="bi bi-search text-gray-600 text-xs"></i>
-                    <input
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Buscar un atajo..."
-                        className="flex-1 bg-transparent text-sm text-white outline-none placeholder:text-gray-600"
-                    />
-                </div>
+                <SearchField value={query} onChange={setQuery} placeholder="Buscar un atajo..." className="mt-4" />
             }
         >
             {groups.length === 0 && (

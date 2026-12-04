@@ -1,30 +1,12 @@
 import { memo, type ReactNode, useState } from "react";
 import type { AiItem } from "../types";
 import { useCopy } from "../useCopy";
+import { noticeIcons, noticeStyles, toolIcons } from "./AiMessageRow.constants";
 import { AmayaIcon } from "./AmayaIcon";
 import { Markdown } from "./Markdown";
 import { useSmoothedText } from "../useSmoothedText";
 
 type Item<K extends AiItem["kind"]> = Extract<AiItem, { kind: K }>;
-
-const toolIcons = {
-    running: "bi-arrow-repeat animate-spin text-accent",
-    success: "bi-check2 text-green-400",
-    error: "bi-x-lg text-red-400",
-    rejected: "bi-slash-circle text-gray-500",
-};
-
-const noticeStyles = {
-    info: "text-gray-500",
-    warning: "text-amber-400",
-    error: "text-red-400",
-};
-
-const noticeIcons = {
-    info: "bi-info-circle",
-    warning: "bi-exclamation-triangle",
-    error: "bi-x-circle",
-};
 
 /** Puts something of Amaya's beside her avatar when it starts her turn, or in line with her text when it follows her words. */
 export const AmayaSide = ({ avatar, className = "", children }: { avatar: boolean; className?: string; children: ReactNode }) => (

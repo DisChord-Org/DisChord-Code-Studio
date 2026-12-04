@@ -3,7 +3,7 @@ use std::path::Path;
 
 use ignore::gitignore::Gitignore;
 
-use crate::paths::resolve_in_project;
+use crate::paths::{resolve_in_project, to_slashes};
 use super::file::build_gitignore_matcher;
 
 const SKIPPED_DIRS: [&str; 2] = [".git", "node_modules"];
@@ -30,7 +30,7 @@ fn walk(dir: &Path, root: &Path, matcher: &Gitignore, out: &mut Vec<(String, std
         if is_dir {
             walk(&path, root, matcher, out);
         } else if let Ok(rel) = path.strip_prefix(root) {
-            out.push((rel.to_string_lossy().replace('\\', "/"), path));
+            out.push((to_slashes(rel), path));
         }
     }
 }

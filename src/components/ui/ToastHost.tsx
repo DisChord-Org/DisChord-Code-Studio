@@ -1,12 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
-import { dismissToast, getToasts, subscribeToasts, type Toast, type ToastLevel } from "../../utils/Toasts";
-
-const looks: Record<ToastLevel, { icon: string; color: string }> = {
-    success: { icon: "bi-check-circle-fill", color: "text-emerald-400" },
-    info: { icon: "bi-info-circle-fill", color: "text-sky-400" },
-    warning: { icon: "bi-exclamation-triangle-fill", color: "text-amber-400" },
-    error: { icon: "bi-x-circle-fill", color: "text-red-400" },
-};
+import { dismissToast, getToasts, subscribeToasts, type Toast } from "../../utils/Toasts";
+import { looks } from "./ToastHost.constants";
 
 const ToastCard = ({ toast }: { toast: Toast }) => {
     const [expanded, setExpanded] = useState(false);
@@ -15,7 +9,7 @@ const ToastCard = ({ toast }: { toast: Toast }) => {
     return (
         <div
             role={toast.level === "error" ? "alert" : "status"}
-            className="pointer-events-auto w-[320px] flex items-start gap-2.5 px-3.5 py-3 bg-[#12151c] border border-white/[0.08] rounded-[10px] shadow-[0_10px_30px_-8px_rgba(0,0,0,0.65)] animate-in fade-in slide-in-from-right-2 duration-200"
+            className="pointer-events-auto w-[320px] flex items-start gap-2.5 px-3.5 py-3 bg-panel-alt border border-white/[0.08] rounded-[10px] shadow-[0_10px_30px_-8px_rgba(0,0,0,0.65)] animate-in fade-in slide-in-from-right-2 duration-200"
         >
             <i className={`bi ${look.icon} ${look.color} text-[13px] mt-[1px] shrink-0`}></i>
 

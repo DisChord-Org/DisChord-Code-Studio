@@ -1,18 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Tooltip } from "../../../components/ui";
+import { baseName } from "../../../utils/Paths";
 import { FileIcon } from "../../editor/components/FileIcon";
 import { mentionAt, useMentions } from "../useMentions";
+import { slashCommands } from "./AiComposer.constants";
 
 const maxHeightPx = 140;
 
 /** Commands written in the box with a `/`. */
 export type SlashCommand = "compact" | "context" | "usage";
-
-const slashCommands: Array<{ id: SlashCommand; name: string; description: string; icon: string }> = [
-    { id: "compact", name: "/compact", description: "Resume la conversación para liberar contexto", icon: "bi-arrows-collapse" },
-    { id: "context", name: "/context", description: "Cuánto contexto usa la conversación", icon: "bi-bar-chart" },
-    { id: "usage", name: "/usage", description: "El consumo de tu plan", icon: "bi-speedometer2" },
-];
 
 /** One line of the menu above the box: a file to mention, or a command. */
 interface Choice {
@@ -126,7 +122,7 @@ export const AiComposer = ({ projectName, fileName, thinking, disabled = false, 
             : options(mention?.query ?? "").map((path) => ({
                 key: path,
                 label: path,
-                icon: <FileIcon name={path.slice(path.lastIndexOf("/") + 1)} size={13} />,
+                icon: <FileIcon name={baseName(path)} size={13} />,
                 apply: () => pick(path),
             }));
 

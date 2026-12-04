@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { isWindowActive } from "../../utils/WindowActivity";
 import { addTime } from "./timeStore";
 import { countedTime, tickMs } from "./tracking";
 
@@ -20,7 +21,7 @@ export const useTimeTracker = (projectName: string | null, enabled: boolean) => 
 
         const tick = () => {
             const now = Date.now();
-            const focused = document.hasFocus() && document.visibilityState === "visible";
+            const focused = isWindowActive();
             addTime(countedTime({ lastTick, now, lastActivity, focused }), projectRef.current);
             lastTick = now;
         };

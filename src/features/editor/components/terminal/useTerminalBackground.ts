@@ -4,7 +4,7 @@ import bundledBackground from "../../../../assets/terminal-background.gif";
 import type { AppConfig } from "../../../settings/types";
 import { defaultMimeType, mimeByExtension } from "./useTerminalBackground.constants";
 import { useStillFrame } from "./useStillFrame";
-import { useWindowActive } from "./useWindowActive";
+import { useWindowActive } from "../../../../utils/WindowActivity";
 
 /**
  * Resolves the terminal background to a URL: the bundled GIF, or the user's image loaded as a Blob.

@@ -7,7 +7,7 @@ use ignore::gitignore::Gitignore;
 use ignore::WalkBuilder;
 use log::info;
 
-use crate::paths::resolve_in_project;
+use crate::paths::{resolve_in_project, to_slashes};
 use super::gitignore::{build_gitignore_matcher, GITIGNORE_FILE};
 
 #[derive(Serialize)]
@@ -19,9 +19,7 @@ pub struct ProjectFile {
 }
 
 fn to_relative(file: &Path, root: &str) -> String {
-    file.to_string_lossy()
-        .replace(root, "")
-        .replace('\\', "/")
+    to_slashes(Path::new(&file.to_string_lossy().replace(root, "")))
         .trim_start_matches('/')
         .to_string()
 }

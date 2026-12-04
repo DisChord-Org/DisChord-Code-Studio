@@ -11,7 +11,7 @@ use super::stream::stream_to_terminal;
 use crate::commands::compiler::check_project;
 use crate::log_err::LogErr;
 use crate::output::{emit_line, emit_located_line, emit_run_end, LineKind, Location, RunStatus};
-use crate::paths::resolve_in_project;
+use crate::paths::{resolve_in_project, to_slashes};
 use crate::platform::{build_path_env, isolate_process_group, resolve_chord_command, strip_npm_env, terminate_process_tree};
 
 const ENTRY_POINT: &str = "src/index.chord";
@@ -27,7 +27,7 @@ pub fn kill_run(mut child: Child) {
 
 fn relative_to(project_dir: &Path, file: &str) -> Option<String> {
     let relative = Path::new(file).strip_prefix(project_dir).ok()?;
-    Some(relative.to_string_lossy().replace('\\', "/"))
+    Some(to_slashes(relative))
 }
 
 fn report_compile_errors(app_handle: &AppHandle, project_dir: &Path) -> bool {

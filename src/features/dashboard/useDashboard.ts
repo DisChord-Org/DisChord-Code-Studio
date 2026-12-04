@@ -6,6 +6,8 @@ import type { ProjectSummary } from "./types";
 import { confirmAction, showError } from "../../utils/Dialogs";
 import { forgetProjectTime } from "../time-tracking";
 
+const appWindow = getCurrentWindow();
+
 export const useDashboard = () => {
     const [projects, setProjects] = useState<ProjectSummary[]>([]);
     const [loading, setLoading] = useState(true);
@@ -18,7 +20,6 @@ export const useDashboard = () => {
     }, []);
 
     useEffect(() => {
-        const appWindow = getCurrentWindow();
         let cancelled = false;
 
         const resyncWindowSize = async () => {

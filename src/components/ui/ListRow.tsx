@@ -1,9 +1,7 @@
-type Inset = "sm" | "lg";
-type Padding = "sm" | "md" | "lg";
+import { insets, paddings } from "./ListRow.constants";
 
-// The row bleeds outside its container by the amount it pads itself, so its hover highlight is wider than the text.
-const insets: Record<Inset, string> = { sm: "-mx-2 px-2", lg: "-mx-5 px-5" };
-const paddings: Record<Padding, string> = { sm: "py-2", md: "py-2.5", lg: "py-3" };
+export type Inset = "sm" | "lg";
+export type Padding = "sm" | "md" | "lg";
 
 interface ListRowProps {
     children: React.ReactNode;

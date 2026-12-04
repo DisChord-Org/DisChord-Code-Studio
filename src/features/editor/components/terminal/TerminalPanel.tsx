@@ -100,7 +100,7 @@ export const TerminalPanel = ({ projectName, initialTab = "shell", outputSignal 
                 </div>
             </div>
 
-            <div className="flex-1 p-3 overflow-hidden relative bg-[#0B0E14]">
+            <div className="flex-1 p-3 overflow-hidden relative bg-app-bg">
                 {backgroundUrl && (
                     <TerminalBackground url={backgroundUrl} dim={config.terminal_background_dim} fit={config.terminal_background_fit} />
                 )}

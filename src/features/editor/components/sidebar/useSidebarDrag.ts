@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { FileNode } from "../../types";
-import { canMoveInto } from "../../pathUtils";
+import { canMoveInto } from "../../../../utils/Paths";
 
 const autoExpandDelayMs = 600;
 

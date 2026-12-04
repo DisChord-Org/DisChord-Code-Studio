@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { FileIcon } from "../editor/components/FileIcon";
+import { baseName, parentPath } from "../../utils/Paths";
 import { filterPaths } from "./fuzzy";
 
 interface QuickOpenProps {
@@ -8,8 +9,6 @@ interface QuickOpenProps {
     onOpen: (path: string) => void;
     onClose: () => void;
 }
-
-const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
 export const QuickOpen = ({ projectName, onOpen, onClose }: QuickOpenProps) => {
     const [paths, setPaths] = useState<string[]>([]);
@@ -82,7 +81,7 @@ export const QuickOpen = ({ projectName, onOpen, onClose }: QuickOpenProps) => {
                         <p className="px-4 py-6 text-center text-xs text-gray-500">No hay archivos que coincidan.</p>
                     ) : (
                         results.map((path, i) => {
-                            const dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+                            const dir = parentPath(path);
                             return (
                                 <div
                                     key={path}

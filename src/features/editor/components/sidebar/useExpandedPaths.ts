@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { toPosix } from "../../pathUtils";
+import { toPosix } from "../../../../utils/Paths";
 
 const expandedPathsStorageKey = (projectName: string) => `dischord:sidebar-expanded:${projectName}`;
 
