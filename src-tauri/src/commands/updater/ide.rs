@@ -1,15 +1,20 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 
 use tauri_plugin_updater::UpdaterExt;
 use log::{info, error, warn};
 
 use super::window::open_update_window;
 
+const CHECK_TIMEOUT: Duration = Duration::from_secs(10);
+
 pub async fn run_ide_update(app_handle: tauri::AppHandle) {
     super::emit_progress(&app_handle, super::Progress::new("ide", "checking"));
 
-    let updater = match app_handle.updater() {
+    // Only limits the check (the download of an update is not affected): with an unreachable server, as
+    // during the football blocks, the fallback to GitHub does not have to wait a whole minute.
+    let updater = match app_handle.updater_builder().timeout(CHECK_TIMEOUT).build() {
         Ok(u) => u,
         Err(e) => {
             error!("No se pudo obtener el servicio de updater: {}", e);

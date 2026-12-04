@@ -32,24 +32,24 @@ fn latest_lts_version() -> Result<String, String> {
 }
 
 #[cfg(target_os = "windows")]
-fn extract_archive(bytes: &[u8], root_entry: &str, dest: &Path) -> Result<(), String> {
-    let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).log_err("No se pudo abrir el archivo zip de Node.js")?;
+fn extract_archive(bytes: &[u8], root_entry: &str, dest: &Path, label: &str) -> Result<(), String> {
+    let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).log_err(&format!("No se pudo abrir el archivo zip de {}", label))?;
     let prefix = format!("{}/", root_entry);
 
     for i in 0..archive.len() {
-        let mut file = archive.by_index(i).log_err("No se pudo leer una entrada del zip de Node.js")?;
+        let mut file = archive.by_index(i).log_err(&format!("No se pudo leer una entrada del zip de {}", label))?;
         let name = file.name().strip_prefix(&prefix).unwrap_or(file.name());
         if name.is_empty() { continue; }
 
         let out_path = dest.join(name);
         if file.is_dir() {
-            fs::create_dir_all(&out_path).log_err("No se pudo crear una carpeta al extraer Node.js")?;
+            fs::create_dir_all(&out_path).log_err(&format!("No se pudo crear una carpeta al extraer {}", label))?;
         } else {
             if let Some(parent) = out_path.parent() {
-                fs::create_dir_all(parent).log_err("No se pudo crear una carpeta al extraer Node.js")?;
+                fs::create_dir_all(parent).log_err(&format!("No se pudo crear una carpeta al extraer {}", label))?;
             }
-            let mut out_file = fs::File::create(&out_path).log_err("No se pudo crear un fichero al extraer Node.js")?;
-            std::io::copy(&mut file, &mut out_file).log_err("No se pudo escribir un fichero al extraer Node.js")?;
+            let mut out_file = fs::File::create(&out_path).log_err(&format!("No se pudo crear un fichero al extraer {}", label))?;
+            std::io::copy(&mut file, &mut out_file).log_err(&format!("No se pudo escribir un fichero al extraer {}", label))?;
         }
     }
 
@@ -57,24 +57,24 @@ fn extract_archive(bytes: &[u8], root_entry: &str, dest: &Path) -> Result<(), St
 }
 
 #[cfg(not(target_os = "windows"))]
-fn extract_archive(bytes: &[u8], root_entry: &str, dest: &Path) -> Result<(), String> {
+fn extract_archive(bytes: &[u8], root_entry: &str, dest: &Path, label: &str) -> Result<(), String> {
     use flate2::read::GzDecoder;
 
     let tar = GzDecoder::new(Cursor::new(bytes));
     let mut archive = tar::Archive::new(tar);
 
-    for entry in archive.entries().log_err("No se pudo leer el archivo tar.gz de Node.js")? {
-        let mut entry = entry.log_err("No se pudo leer una entrada del tar.gz de Node.js")?;
-        let path = entry.path().log_err("No se pudo leer la ruta de una entrada del tar.gz de Node.js")?.into_owned();
+    for entry in archive.entries().log_err(&format!("No se pudo leer el archivo tar.gz de {}", label))? {
+        let mut entry = entry.log_err(&format!("No se pudo leer una entrada del tar.gz de {}", label))?;
+        let path = entry.path().log_err(&format!("No se pudo leer la ruta de una entrada del tar.gz de {}", label))?.into_owned();
         let relative = path.strip_prefix(root_entry).unwrap_or(&path);
         if relative.as_os_str().is_empty() { continue; }
 
         let out_path = dest.join(relative);
         if entry.header().entry_type().is_dir() {
-            fs::create_dir_all(&out_path).log_err("No se pudo crear una carpeta al extraer Node.js")?;
+            fs::create_dir_all(&out_path).log_err(&format!("No se pudo crear una carpeta al extraer {}", label))?;
         } else {
             if let Some(parent) = out_path.parent() {
-                fs::create_dir_all(parent).log_err("No se pudo crear una carpeta al extraer Node.js")?;
+                fs::create_dir_all(parent).log_err(&format!("No se pudo crear una carpeta al extraer {}", label))?;
             }
             if entry.header().entry_type().is_hard_link() {
                 // Hard link targets are relative to the archive root, not to the working directory.
@@ -88,7 +88,7 @@ fn extract_archive(bytes: &[u8], root_entry: &str, dest: &Path) -> Result<(), St
                     continue;
                 }
             }
-            entry.unpack(&out_path).log_err("No se pudo extraer un fichero de Node.js")?;
+            entry.unpack(&out_path).log_err(&format!("No se pudo extraer un fichero de {}", label))?;
         }
     }
 
@@ -175,7 +175,7 @@ fn install_archive(bytes: &[u8], root_entry: &str, dir: &Path, staging_name: &st
     }
     fs::create_dir_all(&staging).log_err(&format!("No se pudo crear la carpeta temporal de {}", label))?;
 
-    if let Err(e) = extract_archive(bytes, root_entry, &staging) {
+    if let Err(e) = extract_archive(bytes, root_entry, &staging, label) {
         let _ = fs::remove_dir_all(&staging);
         return Err(e);
     }
