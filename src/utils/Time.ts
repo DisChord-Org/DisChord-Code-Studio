@@ -10,20 +10,20 @@ export const formatRelativeTime = (dateStr: string): string => {
     if (diffInMinutes < 30) return "Hace cinco minutos";
     if (diffInMinutes < 60) return `Hace ${diffInMinutes} minutos`;
 
-    if (diffInHours >= 1 && diffInHours <= 5) {
+    if (diffInHours <= 5) {
         return diffInHours === 1 ? "Hace 1 hora" : `Hace ${diffInHours} horas`;
     }
 
     const isToday = now.toDateString() === then.toDateString();
-    if (isToday && diffInHours > 5) return "Hoy";
+    if (isToday) return "Hoy";
 
     const yesterday = new Date();
     yesterday.setDate(now.getDate() - 1);
     if (yesterday.toDateString() === then.toDateString()) return "Ayer";
 
-    return then.toLocaleDateString('es-ES', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric'
+    return then.toLocaleDateString("es-ES", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric"
     });
 };
