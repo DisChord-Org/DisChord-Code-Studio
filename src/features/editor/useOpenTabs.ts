@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { FileNode, GotoTarget, OpenTab } from "./types";
-import { packagesTabId, shortcutsTabId } from "./types";
-import { remapPath } from "../../utils/Paths";
-import { addFileTab, fallbackAfterClose, remapTabs, removeDeletedTabs } from "./tabsLogic";
+import { baseName, remapPath } from "../../utils/Paths";
+import { addFileTab, fallbackAfterClose, remapTabs, removeDeletedTabs, specialTab } from "./tabsLogic";
 import { restoreTabsSession, saveTabsSession } from "./tabsSession";
 import { chooseAction, confirmAction } from "../../utils/Dialogs";
 import { decideDiskChange, decideSaveGuard } from "./diskConflict";
@@ -20,6 +19,11 @@ export const useOpenTabs = (projectName: string) => {
 
     const openTabsRef = useRef<OpenTab[]>([]);
     const activeTabPathRef = useRef<string | null>(null);
+    const diskBase = useRef(new Map<string, string>());
+    const askedDisk = useRef(new Map<string, string>());
+    const asking = useRef(new Set<string>());
+    const projectNameRef = useRef(projectName);
+    projectNameRef.current = projectName;
 
     openTabsRef.current = openTabs;
     activeTabPathRef.current = activeTabPath;
@@ -88,6 +92,9 @@ export const useOpenTabs = (projectName: string) => {
                 filePath: node.relative_path
             });
 
+            // The user may have switched projects while the file was being read.
+            if (projectNameRef.current !== projectName) return;
+
             diskBase.current.set(node.relative_path, text);
             askedDisk.current.delete(node.relative_path);
             setOpenTabs(prev => addFileTab(prev, {
@@ -106,8 +113,12 @@ export const useOpenTabs = (projectName: string) => {
         }
     };
 
+    const openFilePath = async (path: string) => {
+        await handleFileSelect({ name: baseName(path), relative_path: path, is_dir: false });
+    };
+
     const openFileAt = async (path: string, line: number, column: number) => {
-        await handleFileSelect({ name: path.split("/").pop() ?? path, relative_path: path, is_dir: false } as FileNode);
+        await openFilePath(path);
         setGotoTarget({ path, line, column, nonce: Date.now() });
     };
 
@@ -126,27 +137,11 @@ export const useOpenTabs = (projectName: string) => {
 
     const openSpecialTab = (tab: OpenTab) => {
         setActiveTabPath(tab.relative_path);
-
         setOpenTabs(prev => (prev.some(t => t.relative_path === tab.relative_path) ? prev : [...prev, tab]));
     };
 
-    const openPackagesTab = () => openSpecialTab({
-        kind: "packages",
-        relative_path: packagesTabId,
-        name: "Dependencias",
-        content: "",
-        isDirty: false,
-        isPinned: true,
-    });
-
-    const openShortcutsTab = () => openSpecialTab({
-        kind: "shortcuts",
-        relative_path: shortcutsTabId,
-        name: "Atajos de teclado",
-        content: "",
-        isDirty: false,
-        isPinned: true,
-    });
+    const openPackagesTab = () => openSpecialTab(specialTab("packages"));
+    const openShortcutsTab = () => openSpecialTab(specialTab("shortcuts"));
 
     const closeTab = async (path: string) => {
         const tab = openTabsRef.current.find(t => t.relative_path === path);
@@ -194,10 +189,6 @@ export const useOpenTabs = (projectName: string) => {
             t.relative_path === path ? { ...t, isDirty: value } : t
         ));
     };
-
-    const diskBase = useRef(new Map<string, string>());
-    const askedDisk = useRef(new Map<string, string>());
-    const asking = useRef(new Set<string>());
 
     useEffect(() => {
         diskBase.current.clear();
@@ -308,6 +299,7 @@ export const useOpenTabs = (projectName: string) => {
         gotoTarget,
         setActiveTabPath,
         handleFileSelect,
+        openFilePath,
         openFileAt,
         handlePathMoved,
         handlePathDeleted,

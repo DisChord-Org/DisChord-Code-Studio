@@ -14,8 +14,13 @@ export const AiHistory = ({ load, onOpen }: AiHistoryProps) => {
     const [opening, setOpening] = useState<string | null>(null);
 
     useEffect(() => {
-        load().then(setSessions).catch((e) => setError(String(e)));
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        let cancelled = false;
+        load()
+            .then((items) => { if (!cancelled) setSessions(items); })
+            .catch((error) => { if (!cancelled) setError(String(error)); });
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     const open = (id: string) => {

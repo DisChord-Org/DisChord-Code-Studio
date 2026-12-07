@@ -95,7 +95,11 @@ export const CodeCanvas = forwardRef<CodeCanvasHandle, CodeCanvasProps>(({
     const beforeSaveRef = useRef(beforeSave);
     beforeSaveRef.current = beforeSave;
 
+    const fileNameRef = useRef(fileName);
+    fileNameRef.current = fileName;
+
     const changeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const copyFlashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const changePending = useRef(false);
     const dirtyMarked = useRef(false);
 
@@ -171,7 +175,7 @@ export const CodeCanvas = forwardRef<CodeCanvasHandle, CodeCanvasProps>(({
             }
         } catch (error) {
             console.error(error);
-            notify("error", `No se pudo guardar "${fileName}".`, [String(error)]);
+            notify("error", `No se pudo guardar "${fileNameRef.current}".`, [String(error)]);
         }
     };
 
@@ -218,8 +222,11 @@ export const CodeCanvas = forwardRef<CodeCanvasHandle, CodeCanvasProps>(({
                             const { from, to } = copyView.state.selection.main;
                             if (from === to) return;
 
+                            clearTimeout(copyFlashTimer.current);
                             copyView.dispatch({ effects: addFlash.of({ from, to }) });
-                            setTimeout(() => copyView.dispatch({ effects: clearFlash.of(null) }), copyFlashMs);
+                            copyFlashTimer.current = setTimeout(() => {
+                                if (viewRef.current === copyView) copyView.dispatch({ effects: clearFlash.of(null) });
+                            }, copyFlashMs);
                         }
                     }),
                     dischordEditorTheme,
@@ -275,6 +282,7 @@ export const CodeCanvas = forwardRef<CodeCanvasHandle, CodeCanvasProps>(({
         resizeObserver.observe(scroller);
 
         return () => {
+            clearTimeout(copyFlashTimer.current);
             scroller.removeEventListener("scroll", rememberScroll);
             scroller.removeEventListener("scroll", reportViewport);
             resizeObserver.disconnect();
@@ -335,8 +343,7 @@ export const CodeCanvas = forwardRef<CodeCanvasHandle, CodeCanvasProps>(({
         const pos = line.from + Math.min(Math.max(goto.column - 1, 0), line.length);
         view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: "center" }) });
         view.focus();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [goto?.nonce]);
+    }, [goto, relative_path]);
 
     useEffect(() => {
         const triggerSave = () => {

@@ -2,6 +2,7 @@ import type { EditorView } from "codemirror";
 import { invoke } from "@tauri-apps/api/core";
 import { baseName, toPosix } from "../../utils/Paths";
 import { packagesTabId, shortcutsTabId, type OpenTab } from "./types";
+import { specialTab } from "./tabsLogic";
 
 interface SavedTab {
     path: string;
@@ -45,15 +46,6 @@ const readSession = (projectName: string): SavedSession | null => {
         return null;
     }
 };
-
-const specialTab = (kind: "packages" | "shortcuts"): OpenTab => ({
-    kind,
-    relative_path: kind === "packages" ? packagesTabId : shortcutsTabId,
-    name: kind === "packages" ? "Dependencias" : "Atajos de teclado",
-    content: "",
-    isDirty: false,
-    isPinned: true,
-});
 
 /** Rebuilds the tabs saved for a project, silently skipping files that no longer exist. */
 export const restoreTabsSession = async (projectName: string): Promise<{ tabs: OpenTab[]; active: string | null }> => {

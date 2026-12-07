@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FileNode } from "../../types";
 import { canMoveInto } from "../../../../utils/Paths";
 
@@ -21,7 +21,9 @@ export const useSidebarDrag = ({ expandedPaths, expand, moveInto }: UseSidebarDr
         expandTimer.current = null;
     };
 
-    const clearDrag = () => {
+    useEffect(() => clearExpandTimer, []);
+
+        const clearDrag = () => {
         clearExpandTimer();
         setDragPath(null);
         setDropTarget(null);

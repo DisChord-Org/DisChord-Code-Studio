@@ -89,7 +89,7 @@ export const Editor = ({ projectName, onBack, onSwitchProject }: EditorInterface
             {overlay === "quickOpen" && (
                 <QuickOpen
                     projectName={projectName}
-                    onOpen={(path) => tabs.handleFileSelect({ name: path.split("/").pop() ?? path, relative_path: path, is_dir: false })}
+                    onOpen={(path) => void tabs.openFilePath(path)}
                     onClose={() => setOverlay(null)}
                 />
             )}

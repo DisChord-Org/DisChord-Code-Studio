@@ -44,7 +44,7 @@ export const useAiChat = (projectName: string) => {
     const pendingText = useRef(new Map<string, string>());
     const flushFrame = useRef(0);
 
-    const id = () => nextId.current++;
+    const newItemId = () => nextId.current++;
     const notice = useCallback((tone: "info" | "warning" | "error", message: string) => {
         setItems((prev) => [...prev, { kind: "notice", id: nextId.current++, tone, text: message }]);
     }, []);
@@ -258,7 +258,7 @@ export const useAiChat = (projectName: string) => {
         const content = question.trim();
         if (!content || thinking) return;
 
-        setItems((prev) => [...prev, { kind: "user", id: id(), content }]);
+        setItems((prev) => [...prev, { kind: "user", id: newItemId(), content }]);
         setThinking(true);
         const withFile = files.length > 0 ? `${content}\n\n[Archivos: ${files.join(", ")}]` : content;
         try {
@@ -286,19 +286,19 @@ export const useAiChat = (projectName: string) => {
     };
 
     const showContext = () => {
-        setItems((prev) => [...prev, { kind: "report", id: id(), report: "context", context, usage, account }]);
+        setItems((prev) => [...prev, { kind: "report", id: newItemId(), report: "context", context, usage, account }]);
     };
 
     const showUsage = async () => {
         const fresh = await refreshAccount(true);
-        if (fresh) setItems((prev) => [...prev, { kind: "report", id: id(), report: "usage", context: null, usage: null, account: fresh }]);
+        if (fresh) setItems((prev) => [...prev, { kind: "report", id: newItemId(), report: "usage", context: null, usage: null, account: fresh }]);
         else notice("error", "No se pudo leer el consumo del plan.");
     };
 
     const loadSessions = () => invoke<AiSessionSummary[]>("ai_sessions", { projectName });
 
-    const openSession = async (id: string) => {
-        const session = await invoke<{ id: string; messages: StoredMessage[]; context?: AiContextUsage }>("ai_session", { sessionId: id });
+    const openSession = async (targetId: string) => {
+        const session = await invoke<{ id: string; messages: StoredMessage[]; context?: AiContextUsage }>("ai_session", { sessionId: targetId });
         pendingText.current = new Map();
         sessionId.current = session.id;
         setItems(itemsOfSession(session.messages, () => nextId.current++));

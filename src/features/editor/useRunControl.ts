@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { startOutputListener, beginRun, pushLine, endRun } from "./components/terminal/outputStore";
@@ -19,17 +19,24 @@ export const useRunControl = (projectName: string) => {
     const [showTerminal, setShowTerminal] = useState(false);
     const [terminalStartTab, setTerminalStartTab] = useState<TerminalTab>("shell");
     const [outputSignal, setOutputSignal] = useState(0);
+    const startTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const isRunningRef = useRef(isRunning);
+    isRunningRef.current = isRunning;
+    const projectNameRef = useRef(projectName);
+    projectNameRef.current = projectName;
+
+    const cancelStart = () => clearTimeout(startTimer.current);
+
+    useEffect(() => () => clearTimeout(startTimer.current), []);
 
     useEffect(() => {
+        cancelStart();
         setShowTerminal(false);
-    }, [projectName]);
+        if (!isRunningRef.current) return;
 
-    useEffect(() => {
-        if (isRunning) {
-            invoke("stop_chord_project").catch(console.error);
-            setIsRunning(false);
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        invoke("stop_chord_project").catch(console.error);
+        setIsRunning(false);
+        endRun("stopped", null);
     }, [projectName]);
 
     useEffect(() => {
@@ -46,11 +53,12 @@ export const useRunControl = (projectName: string) => {
     }, []);
 
     const toggleShellTerminal = () => {
-        if (!showTerminal) setTerminalStartTab("shell");
-        setShowTerminal(!showTerminal);
+        setTerminalStartTab("shell");
+        setShowTerminal((open) => !open);
     };
 
     const stopRun = async () => {
+        cancelStart();
         try {
             await invoke("stop_chord_project");
             setIsRunning(false);
@@ -64,9 +72,10 @@ export const useRunControl = (projectName: string) => {
         setIsRunning(true);
         beginRun();
 
-        setTimeout(async () => {
+        cancelStart();
+        startTimer.current = setTimeout(async () => {
             try {
-                await invoke("run_chord_project", { projectName });
+                await invoke("run_chord_project", { projectName: projectNameRef.current });
             } catch (e) {
                 if (String(e).includes(alreadyRunningError)) {
                     setIsRunning(true);

@@ -1,5 +1,16 @@
 import type { OpenTab } from "./types";
+import { packagesTabId, shortcutsTabId } from "./types";
 import { baseName, isSameOrInside, remapPath } from "../../utils/Paths";
+
+/** The pseudo-tabs that are not files (package manager, shortcuts): same shape, fixed content. */
+export const specialTab = (kind: "packages" | "shortcuts"): OpenTab => ({
+    kind,
+    relative_path: kind === "packages" ? packagesTabId : shortcutsTabId,
+    name: kind === "packages" ? "Dependencias" : "Atajos de teclado",
+    content: "",
+    isDirty: false,
+    isPinned: true,
+});
 
 /** Adds a freshly opened file: it takes the place of the unpinned "preview" file tab if there is one. */
 export const addFileTab = (tabs: OpenTab[], newTab: OpenTab): OpenTab[] => {

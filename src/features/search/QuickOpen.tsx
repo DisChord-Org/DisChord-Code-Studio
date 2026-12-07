@@ -20,7 +20,7 @@ export const QuickOpen = ({ projectName, onOpen, onClose }: QuickOpenProps) => {
         let cancelled = false;
         invoke<string[]>("list_project_paths", { projectName })
             .then((list) => !cancelled && setPaths(list))
-            .catch(() => {});
+            .catch((error) => console.error("No se pudieron listar los archivos del proyecto:", error));
         return () => {
             cancelled = true;
         };
