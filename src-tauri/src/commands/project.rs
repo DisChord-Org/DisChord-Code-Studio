@@ -28,7 +28,7 @@ pub fn create_projects_folder(app_handle: tauri::AppHandle) -> String {
     "done".into()
 }
 
-pub fn get_latest_modification(path: &Path) -> SystemTime {
+fn get_latest_modification(path: &Path) -> SystemTime {
     let mut latest = fs::metadata(path)
         .and_then(|m| m.modified())
         .unwrap_or(SystemTime::UNIX_EPOCH);
@@ -36,12 +36,15 @@ pub fn get_latest_modification(path: &Path) -> SystemTime {
     if let Ok(entries) = fs::read_dir(path) {
         for entry in entries.flatten() {
             let entry_path = entry.path();
+            // Decide from the entry itself, not from what it points to: a symlink loop must not
+            // make this recurse without bound (and a `node_modules` link must stay skipped).
+            let is_dir = entry.file_type().is_ok_and(|t| t.is_dir());
 
-            if entry_path.is_dir() && entry_path.ends_with("node_modules") {
+            if is_dir && entry_path.ends_with("node_modules") {
                 continue;
             }
 
-            let mtime = if entry_path.is_dir() {
+            let mtime = if is_dir {
                 get_latest_modification(&entry_path)
             } else {
                 fs::metadata(&entry_path)
@@ -112,8 +115,18 @@ pub async fn create_new_project(app_handle: tauri::AppHandle, name: String) -> R
 fn create_project_blocking(app_handle: tauri::AppHandle, name: String) -> Result<String, String> {
     info!("Solicitud de creación de proyecto: {}", name);
 
-    if let Err(e) = resolve_chord_command(&app_handle).arg("-v").output() {
-        error!("El comando 'chord' falló o no está en el PATH: {}", e);
+    let chord_ready = match resolve_chord_command(&app_handle).arg("-v").output() {
+        Ok(output) if output.status.success() => true,
+        Ok(output) => {
+            error!("'chord -v' terminó con código de error: {}", output.status);
+            false
+        },
+        Err(e) => {
+            error!("El comando 'chord' falló o no está en el PATH: {}", e);
+            false
+        },
+    };
+    if !chord_ready {
         return Err("El motor 'chord' no está listo. Revisa la configuración.".into());
     }
 

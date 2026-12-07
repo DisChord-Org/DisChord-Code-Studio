@@ -210,7 +210,9 @@ pub fn save_config_section(app_handle: tauri::AppHandle, id: String, values: Map
         fs::create_dir_all(dir).log_err("No se pudo crear la carpeta config.d")?;
     }
     let json = serde_json::to_string_pretty(&coerced).map_err(|e| e.to_string())?;
-    fs::write(&path, json).inspect_err(|e| error!("No se pudo guardar {:?}: {}", path, e)).map_err(|e| e.to_string())?;
+    crate::platform::write_atomic(&path, json)
+        .inspect_err(|e| error!("No se pudo guardar {:?}: {}", path, e))
+        .map_err(|e| e.to_string())?;
 
     Ok(coerced)
 }

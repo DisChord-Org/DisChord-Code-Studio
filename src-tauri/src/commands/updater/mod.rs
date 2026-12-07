@@ -78,7 +78,7 @@ fn emit_progress(app_handle: &tauri::AppHandle, progress: Progress) {
 #[tauri::command]
 pub fn get_update_state(app_handle: tauri::AppHandle) -> Vec<UpdateProgress> {
     let state = app_handle.state::<UpdateState>();
-    let map = state.0.lock().unwrap();
+    let map = state.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     map.values().cloned().collect()
 }
 

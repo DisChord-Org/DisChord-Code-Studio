@@ -19,9 +19,8 @@ pub struct ProjectFile {
 }
 
 fn to_relative(file: &Path, root: &str) -> String {
-    to_slashes(Path::new(&file.to_string_lossy().replace(root, "")))
-        .trim_start_matches('/')
-        .to_string()
+    let relative = file.strip_prefix(root).unwrap_or(file);
+    to_slashes(relative).trim_start_matches('/').to_string()
 }
 
 const GIT_DIR: &str = ".git";

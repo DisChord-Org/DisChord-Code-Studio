@@ -13,7 +13,7 @@ fn item_path(app_handle: &tauri::AppHandle, project_name: &str, relative: impl A
     resolve_in_project(app_handle, project_name, &relative.as_ref().to_string_lossy())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn read_file_content(app_handle: tauri::AppHandle, discord: tauri::State<'_, DiscordState>, project_name: String, file_path: String) -> Result<String, String> {
     let path = item_path(&app_handle, &project_name, &file_path)?;
 
@@ -42,7 +42,7 @@ pub fn read_file_content(app_handle: tauri::AppHandle, discord: tauri::State<'_,
     fs::read_to_string(&path).log_err(&format!("No se pudo leer el archivo {:?}", path))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn save_file_content(app_handle: tauri::AppHandle, project_name: String, file_path: String, content: String) -> Result<String, String> {
     let path = item_path(&app_handle, &project_name, &file_path)?;
 
@@ -82,7 +82,7 @@ pub fn create_new_folder(app_handle: tauri::AppHandle, project_name: String, par
     Ok("Carpeta creada".into())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn delete_item(app_handle: tauri::AppHandle, project_name: String, path: String) -> Result<String, String> {
     let full_path = item_path(&app_handle, &project_name, &path)?;
 

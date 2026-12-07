@@ -82,6 +82,8 @@ fn watch_dir(debouncer: &Arc<Mutex<Watcher>>, watched: &Arc<Mutex<HashSet<PathBu
         return;
     }
     if let Err(e) = lock(debouncer).watch(&dir, RecursiveMode::NonRecursive) {
+        // Forget the failed directory so a later pass can try to watch it again.
+        lock(watched).remove(&dir);
         warn!("No se pudo vigilar {:?}: {}", dir, e);
     }
 }

@@ -121,7 +121,9 @@ pub async fn ai_me(app: AppHandle, state: State<'_, AiState>) -> Result<Value, S
         }
     }
     session.user = Some(user);
-    let _ = auth::save(&app, session);
+    if let Err(e) = auth::save(&app, session) {
+        warn!("No se pudo guardar la sesión del asistente: {}", e);
+    }
     Ok(account)
 }
 
@@ -191,7 +193,12 @@ pub async fn ai_login(app: AppHandle, state: State<'_, AiState>) -> Result<(), S
                         emit(&app, json!({ "type": "ai:auth", "status": "error", "message": e }));
                         return;
                     }
-                    state.0.lock().await.session = Some(*session);
+                    {
+                        let mut inner = state.0.lock().await;
+                        // The new account may not have the skill the previous one had.
+                        inner.has_dischord_skill = None;
+                        inner.session = Some(*session);
+                    }
                     info!("Sesión del asistente iniciada");
                     emit(&app, json!({ "type": "ai:auth", "status": "complete", "user": user }));
                     return;
@@ -211,6 +218,7 @@ pub async fn ai_logout(app: AppHandle, state: State<'_, AiState>) -> Result<(), 
     inner.login += 1;
     inner.socket = None;
     inner.pending.clear();
+    inner.has_dischord_skill = None;
     let fresh = inner.session(&app).signed_out();
     auth::save(&app, &fresh)?;
     inner.session = Some(fresh);

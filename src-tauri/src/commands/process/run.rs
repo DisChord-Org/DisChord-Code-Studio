@@ -12,7 +12,7 @@ use crate::commands::compiler::check_project;
 use crate::log_err::LogErr;
 use crate::output::{emit_line, emit_located_line, emit_run_end, LineKind, Location, RunStatus};
 use crate::paths::{resolve_in_project, to_slashes};
-use crate::platform::{build_path_env, isolate_process_group, resolve_chord_command, strip_npm_env, terminate_process_tree};
+use crate::platform::{isolate_process_group, resolve_chord_command, strip_npm_env, terminate_process_tree};
 
 const ENTRY_POINT: &str = "src/index.chord";
 const NODE_OPTIONS: &str = "--experimental-default-type=module";
@@ -81,10 +81,6 @@ fn chord_run_command(app_handle: &AppHandle, project_dir: &Path) -> Command {
     command.current_dir(project_dir);
     command.env("NODE_OPTIONS", NODE_OPTIONS);
     strip_npm_env(&mut command);
-
-    if let Some(path) = build_path_env(app_handle) {
-        command.env("PATH", path);
-    }
 
     command.arg("run").arg(ENTRY_POINT).stdout(Stdio::piped()).stderr(Stdio::piped());
 

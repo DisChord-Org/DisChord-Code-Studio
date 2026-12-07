@@ -9,7 +9,10 @@ use crate::paths::resolve_in_project;
 use crate::platform::{bin_dir, open_in_file_manager};
 
 fn open_path_in_explorer(path: &Path) -> Result<(), String> {
-    open_in_file_manager(path).log_err("Fallo al abrir el explorador")?;
+    let mut child = open_in_file_manager(path).log_err("Fallo al abrir el explorador")?;
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
     Ok(())
 }
 

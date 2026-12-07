@@ -70,7 +70,7 @@ pub async fn download_font(app_handle: tauri::AppHandle, name: String) -> Result
         .map_err(|e| e.to_string())?
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_font_bytes(app_handle: tauri::AppHandle, name: String) -> Result<Vec<u8>, String> {
     let path = font_file_path(&app_handle, &name)?;
     fs::read(&path).map_err(|e| e.to_string())

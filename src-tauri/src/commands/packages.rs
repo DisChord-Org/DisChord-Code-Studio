@@ -9,7 +9,7 @@ use tauri::Emitter;
 
 use crate::log_err::LogErr;
 use crate::paths::resolve_in_project;
-use crate::platform::{build_path_env, resolve_chord_command, strip_npm_env};
+use crate::platform::{resolve_chord_command, strip_npm_env};
 
 #[derive(Deserialize)]
 struct RawVersionInfo {
@@ -94,16 +94,9 @@ fn normalize_version(version: &str) -> String {
     }
 }
 
-fn configure_pkg_command(app_handle: &tauri::AppHandle, command: &mut std::process::Command) {
-    strip_npm_env(command);
-    if let Some(path) = build_path_env(app_handle) {
-        command.env("PATH", path);
-    }
-}
-
 fn pkg_search_blocking(app_handle: &tauri::AppHandle, query: Option<String>, installed_only: bool) -> Result<Vec<PackageEntry>, String> {
     let mut command = resolve_chord_command(app_handle);
-    configure_pkg_command(app_handle, &mut command);
+    strip_npm_env(&mut command);
     command.arg("pkg").arg("search").arg("--json");
 
     if installed_only {
@@ -333,7 +326,7 @@ fn run_pkg_json_op(
     context: &str,
 ) -> Result<PkgOpOutcome, String> {
     let mut command = resolve_chord_command(app_handle);
-    configure_pkg_command(app_handle, &mut command);
+    strip_npm_env(&mut command);
     command.arg("pkg").args(args).arg("--json");
     command.stdout(Stdio::piped());
     command.stderr(Stdio::null());

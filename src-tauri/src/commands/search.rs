@@ -23,7 +23,12 @@ fn walk(dir: &Path, root: &Path, matcher: &Gitignore, out: &mut Vec<(String, std
         if SKIPPED_DIRS.contains(&name.as_str()) {
             continue;
         }
-        let is_dir = path.is_dir();
+        // Never follow symlinks: they can point outside the project (or form a cycle).
+        let Ok(file_type) = entry.file_type() else { continue };
+        if file_type.is_symlink() {
+            continue;
+        }
+        let is_dir = file_type.is_dir();
         if matcher.matched(&path, is_dir).is_ignore() {
             continue;
         }
