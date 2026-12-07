@@ -193,9 +193,6 @@ importers:
       '@codemirror/view':
         specifier: ^6.39.16
         version: 6.43.14
-      '@iconify-json/material-icon-theme':
-        specifier: ^1.2.72
-        version: 1.2.72
       '@lezer/highlight':
         specifier: ^1.2.3
         version: 1.2.3
@@ -211,9 +208,6 @@ importers:
       '@tauri-apps/plugin-process':
         specifier: ^2
         version: 2.3.1
-      '@tauri-apps/plugin-updater':
-        specifier: ^2
-        version: 2.10.0
       '@xterm/addon-fit':
         specifier: ^0.11.0
         version: 0.11.0
@@ -248,6 +242,9 @@ importers:
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.13.0(jiti@2.6.1))
+      '@iconify-json/material-icon-theme':
+        specifier: ^1.2.72
+        version: 1.2.72
       '@tailwindcss/vite':
         specifier: ^4.2.1
         version: 4.2.1(vite@7.3.1(jiti@2.6.1)(lightningcss@1.31.1))
@@ -1109,9 +1106,6 @@ packages:
 
   '@tauri-apps/plugin-process@2.3.1':
     resolution: {integrity: sha512-nCa4fGVaDL/B9ai03VyPOjfAHRHSBz5v6F/ObsB73r/dA3MHHhZtldaDMIc0V/pnUw9ehzr2iEG+XkSEyC0JJA==}
-
-  '@tauri-apps/plugin-updater@2.10.0':
-    resolution: {integrity: sha512-ljN8jPlnT0aSn8ecYhuBib84alxfMx6Hc8vJSKMJyzGbTPFZAC44T2I1QNFZssgWKrAlofvJqCC6Rr472JWfkQ==}
 
   '@types/babel__core@7.20.5':
     resolution: {integrity: sha512-qoQprZvz5wQFJwMDqeseRXWv3rqMvhgpbXFfVyWhbx9X47POIA6i/+dXefEmZKoAgOaTdaIgNSMqMIU61yRyzA==}
@@ -3261,10 +3255,6 @@ snapshots:
       '@tauri-apps/api': 2.11.1
 
   '@tauri-apps/plugin-process@2.3.1':
-    dependencies:
-      '@tauri-apps/api': 2.11.1
-
-  '@tauri-apps/plugin-updater@2.10.0':
     dependencies:
       '@tauri-apps/api': 2.11.1
 

@@ -21,7 +21,6 @@ export const usePackageManager = ({ projectName }: UsePackageManagerArgs) => {
     /** The search the list on screen belongs to, to say what was not found. */
     const [searchedQuery, setSearchedQuery] = useState("");
     const [busy, setBusy] = useState<string | null>(null);
-    const [syncing, setSyncing] = useState(false);
     const [progress, setProgress] = useState<Record<string, PkgProgressEvent>>({});
     const busyRef = useRef<string | null>(null);
 
@@ -160,30 +159,11 @@ export const usePackageManager = ({ projectName }: UsePackageManagerArgs) => {
             invoke<PkgOpOutcome>("pkg_uninstall", { name, version }), refreshInstalledAndLibs);
     };
 
-    const handleSync = async () => {
+    const handleSync = () => {
         if (busyRef.current) return;
 
-        setSyncing(true);
-        // Busy as well, so no other operation starts while the libraries are being linked.
-        setBusy("sync");
-        busyRef.current = "sync";
-        try {
-            const outcome = await invoke<PkgOpOutcome>("pkg_sync", { projectName });
-            const described = describeOutcome("sync", "", outcome);
-            notify(described.level, described.message, described.details);
-
-            if (outcome.success && !(await refreshInstalledAndLibs())) {
-                notify("warning", "Hecho, pero no se pudo actualizar la lista. Vuelve a buscar para refrescarla.");
-            }
-        } catch (e) {
-            const failure = friendlyError(e);
-            notify("error", failure.message, failure.details);
-        } finally {
-            setSyncing(false);
-            setBusy(null);
-            busyRef.current = null;
-            setProgress({});
-        }
+        void runOp("sync", "", "sync", () =>
+            invoke<PkgOpOutcome>("pkg_sync", { projectName }), refreshInstalledAndLibs);
     };
 
     return {
@@ -197,7 +177,7 @@ export const usePackageManager = ({ projectName }: UsePackageManagerArgs) => {
         error,
         searchedQuery,
         busy,
-        syncing,
+        syncing: busy === "sync",
         progress,
         installedVersions,
         usedVersion,

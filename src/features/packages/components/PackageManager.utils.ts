@@ -1,12 +1,21 @@
 import { phaseLabels } from "./PackageManager.constants";
-import type { PkgOp, PkgOpOutcome, PkgResult } from "../types";
+import type { PkgOp, PkgOpOutcome, PkgProgressEvent, PkgResult } from "../types";
 import type { ToastLevel } from "../../../utils/Toasts";
+import { formatBytes } from "../../../utils/Bytes";
 
 export const opKey = (action: string, name: string, version?: string) =>
     version ? `${action}:${name}:${version}` : `${action}:${name}`;
 
 /** The label of a phase, never the raw word of the CLI. */
 export const phaseLabel = (phase: string) => phaseLabels[phase] ?? "Procesando...";
+
+/** One-line progress for a package row: the phase, plus the percentage and size while downloading. */
+export const progressText = (progress: PkgProgressEvent): string => {
+    const downloading = progress.phase === "downloading" && typeof progress.percent === "number"
+        ? ` ${progress.percent.toFixed(0)}%${progress.total_bytes ? ` · ${formatBytes(progress.total_bytes)}` : ""}`
+        : "";
+    return `${phaseLabel(progress.phase)}${downloading}`;
+};
 
 export const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 

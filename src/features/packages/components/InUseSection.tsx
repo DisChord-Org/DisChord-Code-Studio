@@ -1,8 +1,7 @@
 import { Label, Tooltip, EmptyState, ListGroup, ListRow } from "../../../components/ui";
 import type { PkgProgressEvent, ProjectLibrary } from "../types";
-import { opKey, phaseLabel } from "./PackageManager.utils";
+import { opKey, progressText } from "./PackageManager.utils";
 import { ProgressRow } from "./ProgressRow";
-import { formatBytes } from "../../../utils/Bytes";
 
 interface InUseSectionProps {
     projectLibs: ProjectLibrary[];
@@ -21,7 +20,7 @@ export const InUseSection = ({ projectLibs, busy, syncing, progress, onSync, onU
                 <Tooltip label="Reinstala y enlaza las librerías declaradas en dischord.lock.conf">
                     <button
                         onClick={onSync}
-                        disabled={busy !== null || syncing}
+                        disabled={busy !== null}
                         className="flex items-center gap-1 text-[10px] font-medium text-gray-400 hover:text-white transition-colors disabled:opacity-40"
                     >
                         <i className={`bi ${syncing ? "bi-arrow-repeat animate-spin" : "bi-arrow-repeat"} text-[11px]`}></i>
@@ -50,12 +49,7 @@ export const InUseSection = ({ projectLibs, busy, syncing, progress, onSync, onU
                                 <div className="flex-1 min-w-[1rem]" />
 
                                 {rowProgress && (
-                                    <span className="text-[10px] text-gray-500 font-mono shrink-0">
-                                        {phaseLabel(rowProgress.phase)}
-                                        {rowProgress.phase === "downloading" && typeof rowProgress.percent === "number"
-                                            ? ` ${rowProgress.percent.toFixed(0)}%${rowProgress.total_bytes ? ` · ${formatBytes(rowProgress.total_bytes)}` : ""}`
-                                            : ""}
-                                    </span>
+                                    <span className="text-[10px] text-gray-500 font-mono shrink-0">{progressText(rowProgress)}</span>
                                 )}
 
                                 <button

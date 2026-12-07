@@ -1,10 +1,9 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Label, Tooltip, EmptyState, ListGroup, ListRow } from "../../../components/ui";
 import type { PackageEntry, PkgProgressEvent } from "../types";
-import { opKey, phaseLabel } from "./PackageManager.utils";
+import { opKey, progressText } from "./PackageManager.utils";
 import { ProgressRow } from "./ProgressRow";
 import { TrustBadge } from "./TrustBadge";
-import { formatBytes } from "../../../utils/Bytes";
 import { notify } from "../../../utils/Toasts";
 
 const formatRelativeDate = (createdAt: number) => {
@@ -24,7 +23,6 @@ interface RegistrySectionProps {
     loading: boolean;
     error: string | null;
     busy: string | null;
-    /** The search the list belongs to, to say what was not found. */
     searchedQuery: string;
     onRetry: () => void;
     progress: Record<string, PkgProgressEvent>;
@@ -133,12 +131,7 @@ export const RegistrySection = ({
                                     <div className="flex flex-col items-end gap-1.5 shrink-0">
                                         <div className="flex items-center gap-3">
                                             {rowProgress ? (
-                                                <span className="text-[10px] text-gray-500 font-mono shrink-0">
-                                                    {phaseLabel(rowProgress.phase)}
-                                                    {rowProgress.phase === "downloading" && typeof rowProgress.percent === "number"
-                                                        ? ` ${rowProgress.percent.toFixed(0)}%${rowProgress.total_bytes ? ` · ${formatBytes(rowProgress.total_bytes)}` : ""}`
-                                                        : ""}
-                                                </span>
+                                                <span className="text-[10px] text-gray-500 font-mono shrink-0">{progressText(rowProgress)}</span>
                                             ) : (
                                                 relativeDate && <span className="text-[10px] text-gray-600 shrink-0">{relativeDate}</span>
                                             )}
