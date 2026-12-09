@@ -73,3 +73,21 @@ pub fn move_item(app_handle: tauri::AppHandle, project_name: String, path: Strin
 
     relocate(&app_handle, &project_name, &path, &target_dir, &name)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn accepts_and_trims_plain_names() {
+        assert_eq!(validate_item_name("  main.chord "), Ok("main.chord"));
+        assert_eq!(validate_item_name(".gitignore"), Ok(".gitignore"));
+    }
+
+    #[test]
+    fn rejects_empty_dot_and_separator_names() {
+        for name in ["", "   ", ".", "..", "a/b", "a\\b", "con:", "what?", "a*b", "nul\0"] {
+            assert!(validate_item_name(name).is_err(), "{:?} should be rejected", name);
+        }
+    }
+}

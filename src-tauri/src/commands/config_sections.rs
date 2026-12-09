@@ -216,3 +216,67 @@ pub fn save_config_section(app_handle: tauri::AppHandle, id: String, values: Map
 
     Ok(coerced)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn field(kind: FieldKind, default: Value) -> ConfigField {
+        ConfigField {
+            key: "k".into(),
+            kind,
+            label: "K".into(),
+            description: String::new(),
+            default,
+            options: vec![SelectOption { value: "a".into(), label: "A".into() }],
+            min: Some(1.0),
+            max: Some(10.0),
+            step: None,
+        }
+    }
+
+    #[test]
+    fn ids_are_safe_file_names() {
+        assert!(valid_id("terminal"));
+        assert!(valid_id("my-theme_2"));
+        assert!(!valid_id(""));
+        assert!(!valid_id("../x"));
+        assert!(!valid_id("Terminal"));
+    }
+
+    #[test]
+    fn builtin_schemas_parse() {
+        for (i, source) in BUILTIN_SCHEMAS.iter().enumerate() {
+            assert!(parse_schema(source, &i.to_string()).is_some(), "built-in schema #{} does not parse", i);
+        }
+    }
+
+    #[test]
+    fn schemas_with_unsafe_ids_are_dropped() {
+        assert!(parse_schema(r#"{ "id": "../evil", "title": "x", "fields": [] }"#, "test").is_none());
+        assert!(parse_schema("not json", "test").is_none());
+    }
+
+    #[test]
+    fn values_of_the_wrong_type_fall_back_to_the_default() {
+        assert_eq!(coerce(&field(FieldKind::Boolean, json!(true)), Some(&json!("yes"))), json!(true));
+        assert_eq!(coerce(&field(FieldKind::Text, json!("d")), Some(&json!(3))), json!("d"));
+        assert_eq!(coerce(&field(FieldKind::Number, json!(5)), None), json!(5));
+    }
+
+    #[test]
+    fn selects_only_accept_listed_options() {
+        let select = field(FieldKind::Select, json!("a"));
+        assert_eq!(coerce(&select, Some(&json!("a"))), json!("a"));
+        assert_eq!(coerce(&select, Some(&json!("z"))), json!("a"));
+    }
+
+    #[test]
+    fn numbers_are_clamped_to_the_field_range() {
+        let number = field(FieldKind::Number, json!(5));
+        assert_eq!(coerce(&number, Some(&json!(50))), json!(10.0));
+        assert_eq!(coerce(&number, Some(&json!(-3))), json!(1.0));
+        assert_eq!(coerce(&number, Some(&json!(7))), json!(7.0));
+    }
+}

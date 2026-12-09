@@ -254,3 +254,44 @@ pub fn save_config_raw(app_handle: tauri::AppHandle, content: String) -> Result<
     info!("config.json editado manualmente y guardado en {:?}", path);
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(json: &str) -> AppConfig {
+        serde_json::from_str(json).unwrap()
+    }
+
+    #[test]
+    fn missing_fields_take_their_defaults() {
+        let config = parse("{}");
+        assert_eq!(config.editor_font_family, "Monocraft");
+        assert_eq!(config.editor_font_size, 14);
+        assert_eq!(config.editor_tab_size, 4);
+        assert!(config.editor_use_tabs);
+        assert!(config.view_mode == ViewMode::List);
+    }
+
+    #[test]
+    fn numbers_are_clamped_into_range() {
+        let config = parse(r#"{ "editor_font_size": 200, "editor_tab_size": 0, "terminal_background_dim": 500 }"#);
+        assert_eq!(config.editor_font_size, 32);
+        assert_eq!(config.editor_tab_size, 1);
+        assert_eq!(config.terminal_background_dim, 100);
+    }
+
+    #[test]
+    fn wrong_types_fall_back_instead_of_failing() {
+        let config = parse(r#"{ "editor_font_size": "big", "view_mode": "carousel", "keybindings": 3 }"#);
+        assert_eq!(config.editor_font_size, 14);
+        assert!(config.view_mode == ViewMode::List);
+        assert!(config.keybindings.is_empty());
+    }
+
+    #[test]
+    fn font_family_keeps_only_the_first_bare_name() {
+        assert_eq!(parse(r#"{ "editor_font_family": "'Fira Code', monospace" }"#).editor_font_family, "Fira Code");
+        assert_eq!(parse(r#"{ "editor_font_family": "  " }"#).editor_font_family, "Monocraft");
+    }
+}

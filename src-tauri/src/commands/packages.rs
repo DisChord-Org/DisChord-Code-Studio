@@ -437,3 +437,118 @@ pub async fn pkg_sync(app_handle: tauri::AppHandle, project_name: String) -> Res
     .await
     .map_err(|e| e.to_string())?
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn line(package: &str, phase: &str, message: Option<&str>) -> PkgLine {
+        PkgLine {
+            package: package.into(),
+            version: Some("v1.0.0".into()),
+            phase: phase.into(),
+            percent: None,
+            current_bytes: None,
+            total_bytes: None,
+            message: message.map(Into::into),
+            path: None,
+        }
+    }
+
+    #[test]
+    fn versions_always_carry_a_v_prefix() {
+        assert_eq!(normalize_version("1.2.3"), "v1.2.3");
+        assert_eq!(normalize_version(" v1.2.3 "), "v1.2.3");
+    }
+
+    #[test]
+    fn not_installed_is_only_an_error_when_it_was_needed() {
+        assert_eq!(phase_severity("uninstall", "not_installed"), Some(Severity::Info));
+        assert_eq!(phase_severity("install", "not_installed"), Some(Severity::Error));
+        assert_eq!(phase_severity("install", "downloading"), None);
+    }
+
+    #[test]
+    fn a_clean_install_succeeds_and_changes_something() {
+        let events = [line("http", "downloading", None), line("json", "done", None), line("http", "done", None)];
+        let outcome = summarize("install", Some("http"), &events, true);
+        assert!(outcome.success);
+        assert!(outcome.changed);
+        assert_eq!(outcome.results.len(), 2);
+        assert_eq!(outcome.output, "http: done\njson: done");
+    }
+
+    #[test]
+    fn a_failed_dependency_fails_the_operation_and_keeps_its_message() {
+        let events = [line("json", "error", Some("checksum mismatch")), line("http", "done", None)];
+        let outcome = summarize("install", Some("http"), &events, true);
+        assert!(!outcome.success);
+        let json = outcome.results.iter().find(|r| r.package == "json").unwrap();
+        assert_eq!(json.severity, Severity::Error);
+        assert_eq!(json.message.as_deref(), Some("checksum mismatch"));
+    }
+
+    #[test]
+    fn a_later_success_does_not_hide_an_earlier_error() {
+        let events = [line("http", "error", Some("boom")), line("http", "done", Some("ok"))];
+        let outcome = summarize("install", Some("http"), &events, true);
+        let http = &outcome.results[0];
+        assert_eq!(http.severity, Severity::Error);
+        assert_eq!(http.message.as_deref(), Some("boom"));
+        assert!(!outcome.success);
+    }
+
+    #[test]
+    fn the_root_package_must_reach_an_outcome() {
+        let outcome = summarize("install", Some("http"), &[line("http", "downloading", None)], true);
+        assert!(!outcome.success, "an install that never finished the requested package is not a success");
+        assert!(summarize("sync", None, &[], true).success);
+        assert!(!summarize("sync", None, &[], false).success);
+    }
+
+    #[test]
+    fn unsigned_packages_are_flagged() {
+        let events = [line("http", "unsigned", None), line("http", "done", None)];
+        let outcome = summarize("install", Some("http"), &events, true);
+        assert!(outcome.results[0].warned);
+        assert!(outcome.success);
+    }
+
+    #[test]
+    fn nothing_to_do_is_not_a_change() {
+        let outcome = summarize("install", Some("http"), &[line("http", "already_installed", None)], true);
+        assert!(outcome.success);
+        assert!(!outcome.changed);
+    }
+
+    #[test]
+    fn lib_is_added_to_an_existing_gitignore_once() {
+        let dir = std::env::temp_dir().join(format!("dischord-pkg-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+
+        ensure_lib_gitignored(&dir);
+        assert!(!dir.join(".gitignore").exists(), "no .gitignore should be created");
+
+        fs::write(dir.join(".gitignore"), "node_modules").unwrap();
+        ensure_lib_gitignored(&dir);
+        ensure_lib_gitignored(&dir);
+        assert_eq!(fs::read_to_string(dir.join(".gitignore")).unwrap(), "node_modules\nlib\n");
+
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn registry_versions_are_sorted_newest_first() {
+        let raw: RawPackageEntry = serde_json::from_str(r#"{
+            "name": "http", "description": "", "trustLevel": 1, "repository": "", "version": "v2", "isAudited": true,
+            "versions": {
+                "v1": { "isAudited": true, "downloadUrl": "a", "createdAt": 1 },
+                "v2": { "isAudited": false, "downloadUrl": "b", "createdAt": 2 }
+            }
+        }"#).unwrap();
+        let entry = PackageEntry::from(raw);
+        assert_eq!(entry.versions.iter().map(|v| v.tag.as_str()).collect::<Vec<_>>(), ["v2", "v1"]);
+        assert_eq!(entry.latest_version, "v2");
+    }
+}

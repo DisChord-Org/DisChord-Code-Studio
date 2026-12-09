@@ -53,3 +53,38 @@ pub fn resolve_in_project(app_handle: &tauri::AppHandle, project_name: &str, rel
     }
     Ok(full)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn relative_paths_must_stay_inside() {
+        assert!(is_inside_project("src/main.chord"));
+        assert!(is_inside_project("./src"));
+        assert!(is_inside_project(""));
+        assert!(!is_inside_project("../other"));
+        assert!(!is_inside_project("src/../../other"));
+        assert!(!is_inside_project("/etc/passwd"));
+    }
+
+    #[test]
+    fn escapes_root_follows_the_real_location() {
+        let root = std::env::temp_dir().join(format!("dischord-paths-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("src")).unwrap();
+
+        assert!(!escapes_root(&root, &root.join("src/new.chord")));
+        assert!(!escapes_root(&root, &root.join("missing/deeper/file")));
+        assert!(escapes_root(&root, &std::env::temp_dir().join("outside")));
+
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(std::env::temp_dir(), root.join("link")).unwrap();
+            assert!(escapes_root(&root, &root.join("link/file")), "a symlink out of the project must not count as inside");
+        }
+
+        fs::remove_dir_all(&root).unwrap();
+    }
+}
