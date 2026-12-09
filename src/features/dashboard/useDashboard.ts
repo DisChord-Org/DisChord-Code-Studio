@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { projectApi, systemApi, updaterApi } from "../../api";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
 import type { ProjectSummary } from "./types";
@@ -26,7 +26,7 @@ export const useDashboard = () => {
             try {
                 if (cancelled || (await appWindow.isMaximized())) return;
 
-                const { width, height } = await invoke<{ width: number; height: number }>("get_home_window_size");
+                const { width, height } = await systemApi.getHomeWindowSize();
                 const current = await appWindow.innerSize();
                 const scale = await appWindow.scaleFactor();
                 const currentLogical = current.toLogical(scale);
@@ -54,8 +54,8 @@ export const useDashboard = () => {
 
     const loadProjects = async () => {
         try {
-            await invoke("create_projects_folder");
-            const list = await invoke<ProjectSummary[]>("get_projects");
+            await projectApi.createProjectsFolder();
+            const list = await projectApi.list();
             setProjects(list);
         } catch (error) {
             console.error("Fallo al cargar proyectos:", error);
@@ -73,7 +73,7 @@ export const useDashboard = () => {
 
         setCreatingProjectName(name);
         try {
-            await invoke("create_new_project", { name });
+            await projectApi.create(name);
             await loadProjects();
         } catch (error) {
             showError(error);
@@ -90,7 +90,7 @@ export const useDashboard = () => {
 
         if (confirmed) {
             try {
-                await invoke("delete_project", { name });
+                await projectApi.remove(name);
                 forgetProjectTime(name);
                 await loadProjects();
             } catch (error) {
@@ -103,7 +103,7 @@ export const useDashboard = () => {
         if (updating) return;
         setUpdating(true);
         try {
-            await invoke("start_full_update");
+            await updaterApi.startFullUpdate();
         } catch (error) {
             showError("Error: " + error);
         } finally {

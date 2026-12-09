@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from "react";
+import { Suspense, type ReactNode, type Ref } from "react";
 import { CodeCanvas, EmptyEditor, TabBar } from "../features/editor";
 import type { CodeCanvasHandle, GotoTarget, MinimapViewport, OpenTab } from "../features/editor";
 import { PackageManager } from "../features/packages";
@@ -49,11 +49,13 @@ export const EditorPane = ({
 
         if (activeTab.kind === "packages") {
             return (
-                <PackageManager
-                    key={`${projectName}:${activeTab.relative_path}`}
-                    projectName={projectName}
-                    onClose={() => onClose(activeTab.relative_path)}
-                />
+                <Suspense fallback={null}>
+                    <PackageManager
+                        key={`${projectName}:${activeTab.relative_path}`}
+                        projectName={projectName}
+                        onClose={() => onClose(activeTab.relative_path)}
+                    />
+                </Suspense>
             );
         }
 

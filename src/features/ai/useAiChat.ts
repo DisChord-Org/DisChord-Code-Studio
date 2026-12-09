@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { aiApi } from "../../api";
 import { listen } from "@tauri-apps/api/event";
 import { parseAiEvent, type AiServerEvent } from "./events";
-import { itemsOfSession, type StoredMessage } from "./sessionItems";
-import type { AiAccount, AiAuth, AiContextUsage, AiItem, AiSessionSummary, AiSessionUsage, AiUser, ToolStatus } from "./types";
+import { itemsOfSession } from "./sessionItems";
+import type { AiAccount, AiAuth, AiContextUsage, AiItem, AiSessionUsage, AiUser, ToolStatus } from "./types";
 
 const notSignedIn = "not_signed_in";
 const accountRefreshMs = 15_000;
@@ -95,7 +95,7 @@ export const useAiChat = (projectName: string) => {
         if (!force && Date.now() - lastRefresh.current < accountRefreshMs) return null;
         lastRefresh.current = Date.now();
         try {
-            const fresh = await invoke<AiAccount>("ai_me");
+            const fresh = await aiApi.me();
             setAccount((prev) => ({ ...fresh, avatarDataUrl: fresh.avatarDataUrl ?? prev?.avatarDataUrl }));
             return fresh;
         } catch (error) {
@@ -226,7 +226,7 @@ export const useAiChat = (projectName: string) => {
             const event = parseAiEvent(e.payload);
             if (event) onEvent(event);
         });
-        invoke<{ signedIn: boolean; user: AiUser | null }>("ai_status")
+        aiApi.status()
             .then((status) => {
                 setAuth(status.signedIn ? "signed_in" : "signed_out");
                 setUser(status.user);
@@ -262,7 +262,7 @@ export const useAiChat = (projectName: string) => {
         setThinking(true);
         const withFile = files.length > 0 ? `${content}\n\n[Archivos: ${files.join(", ")}]` : content;
         try {
-            await invoke("ai_send", { projectName, content: withFile, sessionId: sessionId.current });
+            await aiApi.send(projectName, withFile, sessionId.current);
         } catch (error) {
             setThinking(false);
             if (String(error) === notSignedIn) {
@@ -279,7 +279,7 @@ export const useAiChat = (projectName: string) => {
             notice("info", "No hay nada que compactar todavía.");
             return;
         }
-        invoke("ai_compact", { sessionId: sessionId.current }).catch((error) => {
+        aiApi.compact(sessionId.current).catch((error) => {
             setCompacting(false);
             notice("error", String(error));
         });
@@ -295,10 +295,10 @@ export const useAiChat = (projectName: string) => {
         else notice("error", "No se pudo leer el consumo del plan.");
     };
 
-    const loadSessions = () => invoke<AiSessionSummary[]>("ai_sessions", { projectName });
+    const loadSessions = () => aiApi.sessions(projectName);
 
     const openSession = async (targetId: string) => {
-        const session = await invoke<{ id: string; messages: StoredMessage[]; context?: AiContextUsage }>("ai_session", { sessionId: targetId });
+        const session = await aiApi.session(targetId);
         pendingText.current = new Map();
         sessionId.current = session.id;
         setItems(itemsOfSession(session.messages, () => nextId.current++));
@@ -308,7 +308,7 @@ export const useAiChat = (projectName: string) => {
     };
 
     const stop = () => {
-        if (sessionId.current) invoke("ai_cancel", { sessionId: sessionId.current }).catch((error) => notice("error", String(error)));
+        if (sessionId.current) aiApi.cancel(sessionId.current).catch((error) => notice("error", String(error)));
         setThinking(false);
     };
 
@@ -317,16 +317,16 @@ export const useAiChat = (projectName: string) => {
         resetConversation();
     };
 
-    const login = () => invoke("ai_login").catch((error) => {
+    const login = () => aiApi.login().catch((error) => {
         setAuth("signed_out");
         notice("error", String(error));
     });
 
-    const logout = () => invoke("ai_logout").catch((error) => notice("error", String(error)));
+    const logout = () => aiApi.logout().catch((error) => notice("error", String(error)));
 
     const respond = useCallback((commandId: string, approved: boolean) => {
         setItems((prev) => withoutApproval(prev, commandId));
-        invoke("ai_command_respond", { commandId, approved }).catch((error) => notice("error", String(error)));
+        aiApi.respondToCommand(commandId, approved).catch((error) => notice("error", String(error)));
     }, [notice]);
 
     return { items, thinking, auth, user, account, context, usage, send, stop, clear, login, logout, respond, compact, compacting, showContext, showUsage, loadSessions, openSession };

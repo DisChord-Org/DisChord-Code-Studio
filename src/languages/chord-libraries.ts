@@ -1,10 +1,5 @@
-import { invoke } from "@tauri-apps/api/core";
+import { compilerApi } from "../api";
 import { collectExports, type ChordSymbol } from "./chord-symbols";
-
-interface LibrarySource {
-    name: string;
-    source: string;
-}
 
 const exportsByProject = new Map<string, ChordSymbol[]>();
 let currentProject: string | null = null;
@@ -13,7 +8,7 @@ export const loadLibraryExports = async (projectName: string) => {
     currentProject = projectName;
 
     try {
-        const sources = await invoke<LibrarySource[]>("get_library_sources", { projectName });
+        const sources = await compilerApi.librarySources(projectName);
         exportsByProject.set(projectName, sources.flatMap(({ name, source }) => collectExports(source, name)));
     } catch (error) {
         exportsByProject.delete(projectName);

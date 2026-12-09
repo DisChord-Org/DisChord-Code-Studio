@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { processApi } from "../../api";
 import { listen } from "@tauri-apps/api/event";
 import { startOutputListener, beginRun, pushLine, endRun } from "./components/terminal/outputStore";
 
@@ -34,7 +34,7 @@ export const useRunControl = (projectName: string) => {
         setShowTerminal(false);
         if (!isRunningRef.current) return;
 
-        invoke("stop_chord_project").catch(console.error);
+        processApi.stopProject().catch(console.error);
         setIsRunning(false);
         endRun("stopped", null);
     }, [projectName]);
@@ -60,7 +60,7 @@ export const useRunControl = (projectName: string) => {
     const stopRun = async () => {
         cancelStart();
         try {
-            await invoke("stop_chord_project");
+            await processApi.stopProject();
             setIsRunning(false);
         } catch (e) { console.error(e); }
     };
@@ -75,7 +75,7 @@ export const useRunControl = (projectName: string) => {
         cancelStart();
         startTimer.current = setTimeout(async () => {
             try {
-                await invoke("run_chord_project", { projectName: projectNameRef.current });
+                await processApi.runProject(projectNameRef.current);
             } catch (e) {
                 if (String(e).includes(alreadyRunningError)) {
                     setIsRunning(true);

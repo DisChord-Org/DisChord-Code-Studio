@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { systemApi } from "../../../api";
 import { Tooltip } from "../../../components/ui";
 import type { SystemStats } from "../types";
 
@@ -14,7 +14,7 @@ const useSystemStats = () => {
 
         const poll = async () => {
             try {
-                const result = await invoke<SystemStats>("get_system_stats");
+                const result = await systemApi.getStats();
                 if (!cancelled) setStats(result);
             } catch (error) {
                 console.error("No se pudieron leer las métricas del sistema:", error);

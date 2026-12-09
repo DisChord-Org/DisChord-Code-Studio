@@ -31,6 +31,7 @@ Resto de carpetas:
   - `ModalShell` es interno (fondo y tarjeta compartidos por `Modal` y `DialogHost`): no está en el barrel ni se usa fuera de `components/ui/`.
 - `src/views/` — pantallas de nivel superior (`Dashboard`, `Editor`, `Settings`, `Update`), más `EditorPane` (panel de editor que usa `Editor`) y `UpdateRow` (fila de progreso que usa `Update`).
 - `src/languages/` — integración de CodeMirror y el lenguaje `chord` (parser, tema, autocompletado).
+- `src/api/` — envoltorios tipados de todos los comandos de Tauri, uno por dominio del backend (ver «Datos y estado»).
 - `src/utils/` — utilidades sueltas sin feature asociada (`Bytes`, `Dialogs`, `Links`, `MiddleClick`, `Platform`, `Time`, `Toasts`...). Reutilízalas en vez de reescribirlas:
   - `Paths.ts` — manejo de rutas del proyecto (`toPosix`, `joinPath`, `parentPath`, `baseName`, `isSameOrInside`, `remapPath`, `canMoveInto`).
   - `Clipboard.ts` — `copyText`, que muestra un toast de error si falla la copia.
@@ -59,8 +60,9 @@ Resto de carpetas:
 
 ## Datos y estado
 
-- Llamadas a Tauri: `invoke<T>("nombre_comando", { argCamelCase })`. Las claves del objeto de argumentos van en camelCase aunque el comando Rust las reciba en snake_case (Tauri traduce automáticamente).
-- Llamadas sin valor de retorno relevante: sin el genérico `<T>`, terminando en `.catch(console.error)`.
+- Llamadas a Tauri: siempre a través de `src/api/` (`import { filesApi } from "../../api"` → `filesApi.readContent(projectName, path)`), nunca con `invoke` suelto fuera de esa carpeta. Hay un módulo por dominio del backend, igual que en `src-tauri/src/commands/` (`aiApi`, `compilerApi`, `configApi`, `filesApi`, `fontsApi`, `packagesApi`, `processApi`, `projectApi`, `systemApi`, `terminalApi`, `updaterApi`). Al añadir o cambiar un comando de Rust, actualiza aquí su envoltorio: nombre, argumentos y tipo de retorno.
+- Dentro de `src/api/`, `invoke<T>("nombre_comando", { argCamelCase })`: las claves del objeto de argumentos van en camelCase aunque el comando Rust las reciba en snake_case (Tauri traduce automáticamente). Los tipos de respuesta que no pertenecen a ninguna feature (p. ej. `UpdateProgressPayload`, `LibrarySource`) viven en el propio módulo de `src/api/`.
+- Llamadas sin valor de retorno relevante: terminando en `.catch(console.error)`.
 - Eventos: `listen` de `@tauri-apps/api/event`.
 - Ventana actual: `getCurrentWindow()` de `@tauri-apps/api/window`, izada a una constante de módulo fuera del componente (no dentro del cuerpo del componente).
 - Patrón de configuración: el hook `useConfig` (`src/features/settings/useConfig.ts`) es la referencia — estado sembrado con un `DEFAULT_CONFIG`, carga vía `invoke("get_config")` en un `useEffect`, y `updateConfig` hace una actualización optimista del estado local antes de persistir. Si un valor de config necesita reflejarse en una variable CSS (p. ej. la fuente del editor), hazlo en un `useEffect` dentro del propio hook, no en cada componente consumidor.

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { filesApi } from "../../api";
 import { filterPaths } from "../search/fuzzy";
 
 const maxOptions = 8;
@@ -22,7 +22,7 @@ export const useMentions = (projectName: string) => {
     const load = useCallback(() => {
         if (loaded.current) return;
         loaded.current = true;
-        invoke<string[]>("list_project_paths", { projectName })
+        filesApi.listPaths(projectName)
             .then(setPaths)
             .catch(() => {
                 loaded.current = false;

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { terminalApi } from "../../../../api";
 import { listen } from "@tauri-apps/api/event";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
@@ -101,9 +101,9 @@ export const InteractiveTerminal = ({ projectName, fontFamily, active, height }:
             unlisten.push(unlistenExit);
 
             try {
-                const opened = await invoke<string>("terminal_open", { projectName, cols: term.cols, rows: term.rows, rounded });
+                const opened = await terminalApi.open(projectName, term.cols, term.rows, rounded);
                 if (disposed) {
-                    invoke("terminal_close", { id: opened }).catch(() => {}); // Already unmounted: nobody to tell.
+                    terminalApi.close(opened).catch(() => {}); // Already unmounted: nobody to tell.
                     return;
                 }
                 id = opened;
@@ -115,10 +115,10 @@ export const InteractiveTerminal = ({ projectName, fontFamily, active, height }:
         })();
 
         term.onData((data) => {
-            if (id) invoke("terminal_write", { id, data }).catch(() => {}); // Process already exited; typing into it is moot.
+            if (id) terminalApi.write(id, data).catch(() => {}); // Process already exited; typing into it is moot.
         });
         term.onResize(({ cols, rows }) => {
-            if (id) invoke("terminal_resize", { id, cols, rows }).catch(() => {}); // Cosmetic; the next resize retries.
+            if (id) terminalApi.resize(id, cols, rows).catch(() => {}); // Cosmetic; the next resize retries.
         });
 
         const handleWindowResize = () => fit.fit();
@@ -128,11 +128,12 @@ export const InteractiveTerminal = ({ projectName, fontFamily, active, height }:
             disposed = true;
             window.removeEventListener("resize", handleWindowResize);
             unlisten.forEach((cleanup) => cleanup());
-            if (id) invoke("terminal_close", { id }).catch(() => {}); // Unmounting: the session is gone either way.
+            if (id) terminalApi.close(id).catch(() => {}); // Unmounting: the session is gone either way.
             term.dispose();
             termRef.current = null;
             fitRef.current = null;
         };
+        // One PTY session per project: the font follows in its own effect below instead of reopening the shell.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [projectName]);
 

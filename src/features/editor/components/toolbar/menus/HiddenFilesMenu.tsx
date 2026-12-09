@@ -1,6 +1,6 @@
 import { Button } from "../../../../../components/ui";
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { filesApi } from "../../../../../api";
 import { MenuPanel } from "./MenuPanel";
 import { MenuDivider } from "./MenuDivider";
 import { FileItem } from "../../sidebar/FileItem";
@@ -55,7 +55,7 @@ export const HiddenFilesMenu = ({ isOpen, onHover, onToggle, projectName, onFile
         if (!isOpen) return;
 
         setLoading(true);
-        invoke<FileNode[]>("read_hidden_files", { name: projectName })
+        filesApi.readHidden(projectName)
             .then(setHiddenFiles)
             .catch((error) => console.error("No se pudieron cargar los ficheros ocultos:", error))
             .finally(() => setLoading(false));

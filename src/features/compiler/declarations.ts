@@ -1,35 +1,19 @@
-import { invoke } from "@tauri-apps/api/core";
 import { useSyncExternalStore } from "react";
 import { declarationKindMap } from "./declarations.constants";
 import { collectDeclarations } from "../../languages/chord-symbols";
+import { compilerApi } from "../../api";
+import type { Declaration, SourcePosition } from "./types";
 
-export interface SourcePosition {
-    line: number;
-    column: number;
-}
-
-export interface Declaration {
-    kind: string;
-    name: string;
-    container?: string | null;
-    start: SourcePosition;
-    end: SourcePosition;
-}
+export type { Declaration, SourcePosition } from "./types";
 
 export interface FileDeclarations {
     items: Declaration[];
     source: "compiler" | "local";
 }
 
-interface DeclarationsResult {
-    ok: boolean;
-    declarations: Declaration[];
-    tool_error?: string | null;
-}
-
 export const fetchDeclarations = async (projectName: string, filePath: string, source: string): Promise<Declaration[] | null> => {
     try {
-        const result = await invoke<DeclarationsResult>("compiler_declarations", { projectName, filePath, source });
+        const result = await compilerApi.declarations(projectName, filePath, source);
         return result.ok && !result.tool_error ? result.declarations : null;
     } catch {
         return null;

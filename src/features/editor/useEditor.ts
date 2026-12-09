@@ -36,6 +36,7 @@ export const useEditor = ({ projectName, onBack, onSwitchProject }: UseEditorArg
 
         window.addEventListener("open-hidden-file", handleOpenHidden);
         return () => window.removeEventListener("open-hidden-file", handleOpenHidden);
+        // handleFileSelect reads open tabs and the project through refs, so an older copy behaves the same.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [projectName]);
 

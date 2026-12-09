@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { fontsApi } from "../../api";
 
 /** Fonts this app can fetch on demand instead of requiring an OS-level install. */
 export const downloadableFonts = new Set(["JetBrains Mono", "Fira Code", "Cascadia Code"]);
@@ -15,7 +15,7 @@ const registeredFaces = new Map<string, FontFace>();
 export const registerLocalFont = async (name: string): Promise<void> => {
     if (registeredFaces.has(name)) return;
 
-    const bytes = await invoke<number[]>("get_font_bytes", { name });
+    const bytes = await fontsApi.getBytes(name);
     const face = new FontFace(name, new Uint8Array(bytes).buffer);
     await face.load();
     document.fonts.add(face);
@@ -24,7 +24,7 @@ export const registerLocalFont = async (name: string): Promise<void> => {
 
 /** Deletes a downloaded font from disk and unregisters it from the current session. */
 export const removeDownloadedFont = async (name: string): Promise<void> => {
-    await invoke("delete_font", { name });
+    await fontsApi.remove(name);
 
     const face = registeredFaces.get(name);
     if (face) {
@@ -41,7 +41,7 @@ export const loadDownloadedFonts = async (): Promise<void> => {
     loadedOnce = true;
 
     try {
-        const fonts = await invoke<{ name: string }[]>("list_downloaded_fonts");
+        const fonts = await fontsApi.listDownloaded();
         await Promise.all(fonts.map((font) => registerLocalFont(font.name)));
     } catch (error) {
         console.error("No se pudieron cargar las tipografías descargadas:", error);
@@ -50,6 +50,6 @@ export const loadDownloadedFonts = async (): Promise<void> => {
 
 /** Downloads a font (if not already on disk) and registers it for immediate use. */
 export const downloadFont = async (name: string): Promise<void> => {
-    await invoke<string>("download_font", { name });
+    await fontsApi.download(name);
     await registerLocalFont(name);
 };

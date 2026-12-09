@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import {
     Toolbar,
     Sidebar,
@@ -200,14 +200,16 @@ export const Editor = ({ projectName, onBack, onSwitchProject }: EditorInterface
                     )}
                 </main>
 
-                <AiPanel
-                    projectName={projectName}
-                    prefill={prefill}
-                    file={activeFile ? { name: activeFile.name, path: activeFile.relative_path } : undefined}
-                    open={showAi}
-                    onClose={() => setShowAi(false)}
-                    onRequestOpen={() => setShowAi(true)}
-                />
+                <Suspense fallback={null}>
+                    <AiPanel
+                        projectName={projectName}
+                        prefill={prefill}
+                        file={activeFile ? { name: activeFile.name, path: activeFile.relative_path } : undefined}
+                        open={showAi}
+                        onClose={() => setShowAi(false)}
+                        onRequestOpen={() => setShowAi(true)}
+                    />
+                </Suspense>
             </div>
         </div>
     );

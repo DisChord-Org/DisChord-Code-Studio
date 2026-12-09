@@ -52,6 +52,7 @@ export const useSplitView = (projectName: string, openTabs: OpenTab[], activeTab
         const { paths, active } = pruneRightPane(rightPaths, rightActive, openTabs);
         if (paths.length !== rightPaths.length) setRightPaths(paths);
         if (active !== rightActive) setRightActive(active);
+        // Runs only when tabs open or close; it sets rightPaths/rightActive itself, so listing them would loop.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [openTabs]);
 
@@ -63,6 +64,7 @@ export const useSplitView = (projectName: string, openTabs: OpenTab[], activeTab
         } else {
             lastLeftActive.current = activeTabPath;
         }
+        // leftTabs is derived in this same render; setActiveTabPath is a state setter passed down.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [activeTabPath, rightPaths]);
 

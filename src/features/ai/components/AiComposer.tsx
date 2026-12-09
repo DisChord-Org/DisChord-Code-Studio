@@ -48,6 +48,7 @@ export const AiComposer = ({ projectName, fileName, thinking, disabled = false, 
 
     const mention = disabled ? null : mentionAt(text, caret);
     const slash = !disabled && /^\/[a-z]*$/i.test(text) ? text.toLowerCase() : null;
+    // `mention` is a new object on every keystroke; only a new @ (its start) should trigger the load.
     useEffect(() => {
         if (mention) load();
     }, [mention?.start, load]); // eslint-disable-line react-hooks/exhaustive-deps

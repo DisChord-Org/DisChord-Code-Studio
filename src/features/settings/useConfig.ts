@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { configApi } from "../../api";
 import type { AppConfig } from "./types";
 import { buildFontFamilyCss } from "./font";
 import { loadDownloadedFonts } from "./localFonts";
@@ -45,7 +45,7 @@ const start = () => {
     started = true;
     applyCss(current);
 
-    invoke<AppConfig>("get_config")
+    configApi.get()
         .then((fromDisk) => {
             current = { ...fromDisk, ...earlyPatch };
             earlyPatch = {};
@@ -68,7 +68,7 @@ const updateConfig = async (patch: Partial<AppConfig>) => {
 
     saveChain = saveChain.then(async () => {
         try {
-            await invoke("save_config", { config: current });
+            await configApi.save(current);
         } catch (error) {
             console.error("No se pudo guardar la configuración:", error);
         }

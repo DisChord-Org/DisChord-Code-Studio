@@ -21,6 +21,8 @@ export const AiHistory = ({ load, onOpen }: AiHistoryProps) => {
         return () => {
             cancelled = true;
         };
+        // Loads once when the history opens; `load` is a new function on every render of the chat.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const open = (id: string) => {

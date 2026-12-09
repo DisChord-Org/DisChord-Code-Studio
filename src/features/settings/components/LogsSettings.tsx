@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { processApi } from "../../../api";
 import { Button } from "../../../components/ui";
 import type { AppConfig } from "../types";
 import { rotationOptions } from "./LogsSettings.constants";
@@ -12,7 +12,7 @@ interface LogsSettingsProps {
 export const LogsSettings = ({ config, updateConfig }: LogsSettingsProps) => {
     const handleOpenLogsFolder = async () => {
         try {
-            await invoke("open_logs_folder");
+            await processApi.openLogsFolder();
         } catch (error) {
             showError("No se pudo abrir la carpeta de logs: " + error);
         }

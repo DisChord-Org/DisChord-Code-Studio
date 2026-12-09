@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { filesApi } from "../../api";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { FileNode, GotoTarget, OpenTab } from "./types";
 import { baseName, remapPath } from "../../utils/Paths";
@@ -87,10 +87,7 @@ export const useOpenTabs = (projectName: string) => {
         if (openTabsRef.current.some(t => t.relative_path === node.relative_path)) return;
 
         try {
-            const text = await invoke<string>("read_file_content", {
-                projectName,
-                filePath: node.relative_path
-            });
+            const text = await filesApi.readContent(projectName, node.relative_path);
 
             // The user may have switched projects while the file was being read.
             if (projectNameRef.current !== projectName) return;
@@ -226,7 +223,7 @@ export const useOpenTabs = (projectName: string) => {
 
         let diskContent: string | undefined;
         try {
-            diskContent = await invoke<string>("read_file_content", { projectName, filePath: path });
+            diskContent = await filesApi.readContent(projectName, path);
         } catch {
             return "save";
         }
@@ -257,7 +254,7 @@ export const useOpenTabs = (projectName: string) => {
         const files = openTabsRef.current.filter(t => t.kind === "file");
         const fresh = await Promise.all(files.map(async t => {
             try {
-                return [t.relative_path, await invoke<string>("read_file_content", { projectName, filePath: t.relative_path })] as const;
+                return [t.relative_path, await filesApi.readContent(projectName, t.relative_path)] as const;
             } catch {
                 return null;
             }

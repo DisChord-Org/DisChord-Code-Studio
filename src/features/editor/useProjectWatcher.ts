@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { filesApi } from "../../api";
 import { listen } from "@tauri-apps/api/event";
 import type { FileNode } from "./types";
 
@@ -13,7 +13,7 @@ export const useProjectWatcher = (projectName: string, onChange?: () => void) =>
     const refreshFiles = useCallback(async () => {
         const requested = projectName;
         try {
-            const files = await invoke<FileNode[]>("read_project_files", { name: requested });
+            const files = await filesApi.readTree(requested);
 
             if (projectNameRef.current === requested) setFileTree(files);
         } catch (error) {
@@ -30,7 +30,7 @@ export const useProjectWatcher = (projectName: string, onChange?: () => void) =>
         let cleanupListen: (() => void) | undefined;
         let settle: ReturnType<typeof setTimeout> | undefined;
 
-        invoke("watch_project", { projectName }).catch(console.error);
+        filesApi.watch(projectName).catch(console.error);
 
         listen<string>("project-files-changed", (event) => {
             if (disposed || event.payload !== projectName) return;
@@ -46,7 +46,7 @@ export const useProjectWatcher = (projectName: string, onChange?: () => void) =>
             disposed = true;
             clearTimeout(settle);
             cleanupListen?.();
-            invoke("unwatch_project").catch(console.error);
+            filesApi.unwatch().catch(console.error);
         };
     }, [projectName, refreshFiles]);
 

@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { processApi } from "../../../api";
 import { Button } from "../../../components/ui";
 import { ViewModeToggle } from "./ViewModeToggle";
 import type { AppConfig } from "../types";
@@ -13,9 +13,9 @@ interface DashboardSettingsProps {
 export const DashboardSettings = ({ config, updateConfig }: DashboardSettingsProps) => {
     const totalTime = useTotalTime();
 
-    const openFolder = async (command: string, errorMessage: string) => {
+    const openFolder = async (open: () => Promise<void>, errorMessage: string) => {
         try {
-            await invoke(command);
+            await open();
         } catch (error) {
             showError(errorMessage + error);
         }
@@ -53,7 +53,7 @@ export const DashboardSettings = ({ config, updateConfig }: DashboardSettingsPro
                     <p className="text-xs text-gray-500 mt-0.5">Abre la carpeta de AppData donde se guardan la configuración y los logs.</p>
                 </div>
 
-                <Button variant="ghost" className="text-xs" onClick={() => openFolder("open_app_data_folder", "No se pudo abrir la carpeta de datos del IDE: ")}>
+                <Button variant="ghost" className="text-xs" onClick={() => openFolder(processApi.openAppDataFolder, "No se pudo abrir la carpeta de datos del IDE: ")}>
                     <i className="bi bi-folder2-open mr-1.5"></i>
                     Abrir carpeta
                 </Button>
@@ -65,7 +65,7 @@ export const DashboardSettings = ({ config, updateConfig }: DashboardSettingsPro
                     <p className="text-xs text-gray-500 mt-0.5">Abre la carpeta donde el IDE instala chord, Node.js y pnpm.</p>
                 </div>
 
-                <Button variant="ghost" className="text-xs" onClick={() => openFolder("open_binaries_folder", "No se pudo abrir la carpeta de binarios: ")}>
+                <Button variant="ghost" className="text-xs" onClick={() => openFolder(processApi.openBinariesFolder, "No se pudo abrir la carpeta de binarios: ")}>
                     <i className="bi bi-folder2-open mr-1.5"></i>
                     Abrir carpeta
                 </Button>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { filesApi } from "../../../../api";
 import type { FileNode } from "../../types";
 import { isSameOrInside, joinPath, remapPath } from "../../../../utils/Paths";
 import { confirmAction } from "../../../../utils/Dialogs";
@@ -43,11 +43,8 @@ export const useFileOperations = ({
         if (!creating) return null;
 
         try {
-            await invoke(creating.type === "file" ? "create_new_file" : "create_new_folder", {
-                projectName,
-                parentPath: creating.parentPath,
-                name,
-            });
+            const create = creating.type === "file" ? filesApi.createFile : filesApi.createFolder;
+            await create(projectName, creating.parentPath, name);
         } catch (error) {
             return String(error);
         }
@@ -70,7 +67,7 @@ export const useFileOperations = ({
 
     const submitRename = async (path: string, name: string): Promise<string | null> => {
         try {
-            const moved = await invoke<string>("rename_item", { projectName, path, newName: name });
+            const moved = await filesApi.rename(projectName, path, name);
             setRenamingPath(null);
             relocated(path, moved);
             return null;
@@ -81,7 +78,7 @@ export const useFileOperations = ({
 
     const moveInto = async (path: string, targetDir: string) => {
         try {
-            const moved = await invoke<string>("move_item", { projectName, path, targetDir });
+            const moved = await filesApi.move(projectName, path, targetDir);
             if (targetDir) expand(targetDir);
             relocated(path, moved);
         } catch (error) {
@@ -95,7 +92,7 @@ export const useFileOperations = ({
             detail: "Si es una carpeta se borrará todo su contenido. Esta acción no se puede deshacer.",
         })) {
             try {
-                await invoke("delete_item", { projectName, path });
+                await filesApi.removeItem(projectName, path);
                 setSelectedPath(prev => (prev !== null && isSameOrInside(prev, path) ? null : prev));
                 onPathDeleted(path);
                 onRefresh();

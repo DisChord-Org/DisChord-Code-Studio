@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { configApi } from "../../../api";
 
 import { EditorView, basicSetup } from "codemirror";
 import { EditorState, Compartment } from "@codemirror/state";
@@ -41,7 +41,7 @@ export const JsonFileEditor = () => {
         }
 
         try {
-            await invoke("save_config_raw", { content });
+            await configApi.saveRaw(content);
             setIsDirty(false);
         } catch (error) {
             triggerShake();
@@ -55,7 +55,7 @@ export const JsonFileEditor = () => {
         if (!editorRef.current) return;
         let cancelled = false;
 
-        invoke<string>("get_config_raw")
+        configApi.getRaw()
             .then((content) => {
                 if (cancelled || !editorRef.current) return;
 

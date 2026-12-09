@@ -1,7 +1,7 @@
 import ReactDOM from "react-dom/client";
-import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import App from "./App";
+import { systemApi } from "./api";
 import { startShortcuts } from "./features/shortcuts";
 import { installMiddleClickGuard } from "./utils/MiddleClick";
 import { forcedPlatform } from "./utils/Platform";
@@ -24,7 +24,7 @@ const syncMaximized = () =>
 syncMaximized();
 appWindow.onResized(syncMaximized).catch(() => {}); // Same: cosmetic only.
 
-invoke<string>("get_platform")
+systemApi.getPlatform()
     .then((platform) => document.documentElement.setAttribute("data-platform", forcedPlatform ?? platform))
     .catch(console.error);
 

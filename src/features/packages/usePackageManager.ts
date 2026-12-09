@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { packagesApi } from "../../api";
 import { listen } from "@tauri-apps/api/event";
 import type { PackageEntry, PkgOp, PkgOpOutcome, PkgProgressEvent, ProjectLibrary } from "./types";
 import { describeOutcome, friendlyError, opKey } from "./components/PackageManager.utils";
@@ -40,9 +40,9 @@ export const usePackageManager = ({ projectName }: UsePackageManagerArgs) => {
         setSearchedQuery(searchQuery.trim());
         try {
             const [searchResults, installedResults, libs] = await Promise.all([
-                invoke<PackageEntry[]>("pkg_search", { query: searchQuery || null, installedOnly: false }),
-                invoke<PackageEntry[]>("pkg_search", { query: null, installedOnly: true }),
-                invoke<ProjectLibrary[]>("list_project_libraries", { projectName }),
+                packagesApi.search(searchQuery || null, false),
+                packagesApi.search(null, true),
+                packagesApi.listProjectLibraries(projectName),
             ]);
             setResults(searchResults);
             setInstalled(installedResults);
@@ -58,8 +58,8 @@ export const usePackageManager = ({ projectName }: UsePackageManagerArgs) => {
     const refreshInstalledAndLibs = async (): Promise<boolean> => {
         try {
             const [installedResults, libs] = await Promise.all([
-                invoke<PackageEntry[]>("pkg_search", { query: null, installedOnly: true }),
-                invoke<ProjectLibrary[]>("list_project_libraries", { projectName }),
+                packagesApi.search(null, true),
+                packagesApi.listProjectLibraries(projectName),
             ]);
             setInstalled(installedResults);
             setProjectLibs(libs);
@@ -71,6 +71,7 @@ export const usePackageManager = ({ projectName }: UsePackageManagerArgs) => {
 
     useEffect(() => {
         loadRegistry("");
+        // First load only; later searches call loadRegistry themselves.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [projectName]);
 
@@ -122,13 +123,13 @@ export const usePackageManager = ({ projectName }: UsePackageManagerArgs) => {
     const handleInstall = (pkg: PackageEntry) => {
         const version = versionFor(pkg);
         runOp("install", pkg.name, opKey("install", pkg.name, version), () =>
-            invoke<PkgOpOutcome>("pkg_install", { name: pkg.name, version }), refreshInstalledAndLibs);
+            packagesApi.install(pkg.name, version), refreshInstalledAndLibs);
     };
 
     const handleUse = (pkg: PackageEntry) => {
         const version = versionFor(pkg);
         runOp("use", pkg.name, opKey("use", pkg.name, version), () =>
-            invoke<PkgOpOutcome>("pkg_use", { projectName, name: pkg.name, version }), refreshInstalledAndLibs);
+            packagesApi.addToProject(projectName, pkg.name, version), refreshInstalledAndLibs);
     };
 
     /** Moves a library in use to the registry's latest version: installs it if needed, then points the project at it. */
@@ -136,16 +137,16 @@ export const usePackageManager = ({ projectName }: UsePackageManagerArgs) => {
         const version = pkg.latest_version;
         runOp("use", pkg.name, opKey("use", pkg.name, version), async () => {
             if (!installedVersions.get(pkg.name)?.has(version)) {
-                const installed = await invoke<PkgOpOutcome>("pkg_install", { name: pkg.name, version });
+                const installed = await packagesApi.install(pkg.name, version);
                 if (!installed.success) return installed;
             }
-            return invoke<PkgOpOutcome>("pkg_use", { projectName, name: pkg.name, version });
+            return packagesApi.addToProject(projectName, pkg.name, version);
         }, refreshInstalledAndLibs);
     };
 
     const handleUnuse = (name: string) => {
         runOp("unuse", name, opKey("unuse", name), () =>
-            invoke<PkgOpOutcome>("pkg_unuse", { projectName, name }), refreshInstalledAndLibs);
+            packagesApi.removeFromProject(projectName, name), refreshInstalledAndLibs);
     };
 
     const handleUninstall = async (name: string, version: string) => {
@@ -156,14 +157,14 @@ export const usePackageManager = ({ projectName }: UsePackageManagerArgs) => {
         if (!confirmed) return;
 
         runOp("uninstall", name, opKey("uninstall", name, version), () =>
-            invoke<PkgOpOutcome>("pkg_uninstall", { name, version }), refreshInstalledAndLibs);
+            packagesApi.uninstall(name, version), refreshInstalledAndLibs);
     };
 
     const handleSync = () => {
         if (busyRef.current) return;
 
         void runOp("sync", "", "sync", () =>
-            invoke<PkgOpOutcome>("pkg_sync", { projectName }), refreshInstalledAndLibs);
+            packagesApi.sync(projectName), refreshInstalledAndLibs);
     };
 
     return {

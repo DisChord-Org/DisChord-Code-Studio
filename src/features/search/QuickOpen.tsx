@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { filesApi } from "../../api";
 import { FileIcon } from "../editor/components/FileIcon";
 import { baseName, parentPath } from "../../utils/Paths";
 import { filterPaths } from "./fuzzy";
@@ -18,7 +18,7 @@ export const QuickOpen = ({ projectName, onOpen, onClose }: QuickOpenProps) => {
 
     useEffect(() => {
         let cancelled = false;
-        invoke<string[]>("list_project_paths", { projectName })
+        filesApi.listPaths(projectName)
             .then((list) => !cancelled && setPaths(list))
             .catch((error) => console.error("No se pudieron listar los archivos del proyecto:", error));
         return () => {

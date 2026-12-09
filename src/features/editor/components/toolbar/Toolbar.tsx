@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { invoke } from "@tauri-apps/api/core";
+import { processApi, projectApi } from "../../../../api";
 
 import { FileMenu } from "./menus/FileMenu";
 import { EditMenu } from "./menus/EditMenu";
@@ -67,7 +67,7 @@ export const Toolbar = ({ projectName, onBack, onRun, isRunning, onSwitchProject
         if (next === "project" && projects.length === 0) {
             setLoadingProjects(true);
             try {
-                const list = await invoke<ProjectSummary[]>("get_projects");
+                const list = await projectApi.list();
                 setProjects(list);
             } catch (error) {
                 console.error("No se pudieron cargar los proyectos:", error);
@@ -86,7 +86,7 @@ export const Toolbar = ({ projectName, onBack, onRun, isRunning, onSwitchProject
 
     const handleOpenExplorer = async () => {
         try {
-            await invoke("open_in_explorer", { projectName });
+            await processApi.openInExplorer(projectName);
             setOpenMenu(null);
         } catch (error) {
             showError("No se pudo abrir el explorador: " + error);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { configApi } from "../../api";
 
 export type ConfigFieldValue = boolean | number | string;
 
@@ -42,7 +42,7 @@ export const useConfigSections = (refreshKey: unknown) => {
     useEffect(() => {
         let cancelled = false;
 
-        invoke<ConfigSection[]>("get_config_sections")
+        configApi.getSections()
             .then((loaded) => {
                 if (!cancelled) setSections(loaded);
             })
@@ -57,7 +57,7 @@ export const useConfigSections = (refreshKey: unknown) => {
         setSections((prev) => prev.map((s) => (s.schema.id === id ? { ...s, values } : s)));
 
         try {
-            const saved = await invoke<Record<string, ConfigFieldValue>>("save_config_section", { id, values });
+            const saved = await configApi.saveSection(id, values);
             setSections((prev) => prev.map((s) => (s.schema.id === id ? { ...s, values: saved } : s)));
         } catch (error) {
             console.error(`No se pudo guardar la sección '${id}':`, error);

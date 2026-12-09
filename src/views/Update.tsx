@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { updaterApi } from "../api";
+import type { Phase, TargetKey, UpdateProgressPayload } from "../api/updater";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
@@ -8,26 +9,7 @@ import { SystemMonitorRings } from "../features/system-monitor";
 import { settledPhases, spanishTimeZones, targetOrder } from "./Update.constants";
 import { UpdateRow } from "./UpdateRow";
 
-export type Phase =
-    | "idle"
-    | "checking"
-    | "downloading"
-    | "installing"
-    | "up_to_date"
-    | "done"
-    | "error";
-
-export type TargetKey = "ide" | "cli" | "compiler" | "node" | "pnpm";
-
-interface UpdateProgressPayload {
-    target: TargetKey;
-    phase: Phase;
-    percent?: number;
-    current_bytes?: number;
-    total_bytes?: number;
-    version?: string;
-    message?: string;
-}
+export type { Phase, TargetKey } from "../api/updater";
 
 export interface TargetState {
     phase: Phase;
@@ -77,7 +59,7 @@ function Update() {
     const receivedLive = useRef<Set<TargetKey>>(new Set());
 
     useEffect(() => {
-        invoke("mark_update_window_ready").catch(console.error);
+        updaterApi.markWindowReady().catch(console.error);
     }, []);
 
     useEffect(() => {
@@ -98,7 +80,7 @@ function Update() {
             unlisten = stopListening;
 
             try {
-                const snapshot = await invoke<UpdateProgressPayload[]>("get_update_state");
+                const snapshot = await updaterApi.getState();
                 if (cancelled) return;
                 setStates((prev) => {
                     const next = { ...prev };
@@ -146,7 +128,7 @@ function Update() {
         }
 
         let cancelled = false;
-        invoke<string>("check_league_block")
+        updaterApi.checkLeagueBlock()
             .then((result) => {
                 if (cancelled) return;
 
@@ -201,7 +183,7 @@ function Update() {
     const handleRetry = () => {
         setStates(initialState());
         receivedLive.current.clear();
-        invoke("start_full_update").catch(console.error);
+        updaterApi.startFullUpdate().catch(console.error);
     };
 
     const cancelAutoRestart = () => setAutoRestartSeconds(null);

@@ -84,6 +84,8 @@ export const ShortcutSettings = ({ onSave }: ShortcutSettingsProps) => {
             window.removeEventListener("keydown", handleKey, true);
             resume();
         };
+        // Re-subscribing on every render would drop the paused-shortcuts state mid-recording; the captured
+        // tryAssign only reads overrides through getKeybindingOverrides() and the bindings of this render.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [recording]);
 

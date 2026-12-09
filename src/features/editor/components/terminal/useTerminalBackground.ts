@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { terminalApi } from "../../../../api";
 import bundledBackground from "../../../../assets/terminal-background.gif";
 import type { AppConfig } from "../../../settings/types";
 import { defaultMimeType, mimeByExtension } from "./useTerminalBackground.constants";
@@ -24,7 +24,7 @@ export const useTerminalBackground = (config: AppConfig): string | null => {
         let cancelled = false;
         const extension = customPath.split(".").pop()?.toLowerCase() ?? "";
 
-        invoke<number[]>("get_terminal_background_bytes", { path: customPath })
+        terminalApi.backgroundBytes(customPath)
             .then((bytes) => {
                 const blob = new Blob([new Uint8Array(bytes)], { type: mimeByExtension[extension] ?? defaultMimeType });
                 const url = URL.createObjectURL(blob);

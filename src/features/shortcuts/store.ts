@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { configApi } from "../../api";
 import { isMac } from "../../utils/Platform";
 import { formatAccelerator, matchesAccelerator, normalizeAccelerator, type KeyEventLike } from "./accelerator";
 import { defaultAcceleratorFor, getDefinition, shortcutDefinitions } from "./definitions";
@@ -33,7 +33,7 @@ export const setKeybindingOverrides = (next: KeybindingOverrides) => {
 
 /** Reads the overrides from config.json once; safe to call from several places. */
 export const loadKeybindings = (): Promise<void> => {
-    loading ??= invoke<{ keybindings?: KeybindingOverrides }>("get_config")
+    loading ??= configApi.get()
         .then((config) => setKeybindingOverrides(config.keybindings ?? {}))
         .catch((error) => {
             loading = null;

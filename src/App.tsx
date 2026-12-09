@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { lazy, startTransition, Suspense, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import Dashboard from "./views/Dashboard";
-import Editor from "./views/Editor";
-import Update from "./views/Update";
-import Settings from "./views/Settings";
 import { DialogHost, ToastHost } from "./components/ui";
 import { useTimeTracker } from "./features/time-tracking";
+
+// The dashboard is the first screen, so it ships in the main bundle; the rest load when first shown.
+const Editor = lazy(() => import("./views/Editor"));
+const Settings = lazy(() => import("./views/Settings"));
+const Update = lazy(() => import("./views/Update"));
 
 const windowLabel = getCurrentWindow().label;
 
@@ -34,9 +36,11 @@ function AppRoutes() {
     }
 
     return (
+        // Transitions keep the dashboard on screen while the editor or settings chunk loads the first
+        // time, instead of falling back to nothing (the window is transparent, so it would vanish).
         <Dashboard
-            onSelectProject={(name) => setCurrentProject(name)}
-            onOpenSettings={() => setShowSettings(true)}
+            onSelectProject={(name) => startTransition(() => setCurrentProject(name))}
+            onOpenSettings={() => startTransition(() => setShowSettings(true))}
         />
     );
 }
@@ -44,7 +48,9 @@ function AppRoutes() {
 function App() {
     return (
         <>
-            <AppRoutes />
+            <Suspense fallback={null}>
+                <AppRoutes />
+            </Suspense>
             <DialogHost />
             <ToastHost />
         </>

@@ -1,14 +1,13 @@
-import { invoke } from "@tauri-apps/api/core";
+import { compilerApi } from "../../api";
 import { setCorelib } from "../../languages/chord-corelib";
-import type { CheckResult, Corelib } from "./types";
+import type { Corelib } from "./types";
 
-export const checkSource = (projectName: string, filePath: string, source: string) =>
-    invoke<CheckResult>("compiler_check", { projectName, filePath, source });
+export const checkSource = compilerApi.check;
 
 let corelibRequest: Promise<Corelib | null> | null = null;
 
 export const loadCorelib = (): Promise<Corelib | null> => {
-    corelibRequest ??= invoke<Corelib>("compiler_corelib")
+    corelibRequest ??= compilerApi.corelib()
         .then((corelib) => {
             const valid = corelib && typeof corelib === "object" && "schema" in corelib ? corelib : null;
             setCorelib(valid);

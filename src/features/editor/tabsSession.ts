@@ -1,5 +1,5 @@
 import type { EditorView } from "codemirror";
-import { invoke } from "@tauri-apps/api/core";
+import { filesApi } from "../../api";
 import { baseName, toPosix } from "../../utils/Paths";
 import { packagesTabId, shortcutsTabId, type OpenTab } from "./types";
 import { specialTab } from "./tabsLogic";
@@ -57,7 +57,7 @@ export const restoreTabsSession = async (projectName: string): Promise<{ tabs: O
         if (saved.path === shortcutsTabId) return specialTab("shortcuts");
 
         try {
-            const content = await invoke<string>("read_file_content", { projectName, filePath: saved.path });
+            const content = await filesApi.readContent(projectName, saved.path);
             return { kind: "file", relative_path: saved.path, name: baseName(saved.path), content, isDirty: false, isPinned: saved.isPinned };
         } catch {
             return null;

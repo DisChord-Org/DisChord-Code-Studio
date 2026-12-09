@@ -24,3 +24,22 @@ export interface Corelib {
     scopes: Array<{ construct: string; identifiers: string[] }>;
     [key: string]: unknown;
 }
+
+export interface SourcePosition {
+    line: number;
+    column: number;
+}
+
+export interface Declaration {
+    kind: string;
+    name: string;
+    container?: string | null;
+    start: SourcePosition;
+    end: SourcePosition;
+}
+
+export interface DeclarationsResult {
+    ok: boolean;
+    declarations: Declaration[];
+    tool_error?: string | null;
+}

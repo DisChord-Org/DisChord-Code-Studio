@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow, LogicalSize, PhysicalPosition, PhysicalSize, currentMonitor } from "@tauri-apps/api/window";
+import { systemApi } from "../../api";
 
 const appWindow = getCurrentWindow();
 
@@ -9,7 +9,7 @@ const maximizeRetryDelayMs = 50;
 
 let cachedPlatform: string | null = null;
 const getPlatform = async () => {
-    if (!cachedPlatform) cachedPlatform = await invoke<string>("get_platform");
+    if (!cachedPlatform) cachedPlatform = await systemApi.getPlatform();
     return cachedPlatform;
 };
 
@@ -57,7 +57,7 @@ export const useWindowLayout = (projectName: string) => {
                     await appWindow.unmaximize();
                 }
 
-                const { width, height } = await invoke<{ width: number; height: number }>("get_home_window_size");
+                const { width, height } = await systemApi.getHomeWindowSize();
                 await appWindow.setSize(new LogicalSize(width, height));
                 await appWindow.center();
                 await appWindow.setResizable(false);

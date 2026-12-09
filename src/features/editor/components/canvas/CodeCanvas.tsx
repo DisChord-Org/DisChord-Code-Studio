@@ -1,5 +1,5 @@
 import { useRef, useEffect, useState, forwardRef, useImperativeHandle } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { filesApi } from "../../../../api";
 
 import { EditorView, basicSetup } from "codemirror";
 import { Annotation, EditorState, Transaction } from "@codemirror/state";
@@ -164,14 +164,10 @@ export const CodeCanvas = forwardRef<CodeCanvasHandle, CodeCanvasProps>(({
         const saved = view.state.doc.toString();
         try {
             if (beforeSaveRef.current && (await beforeSaveRef.current(relative_path, saved)) !== "save") return;
-            await invoke("save_file_content", {
-                projectName,
-                filePath: relative_path,
-                content: saved
-            });
+            await filesApi.saveContent(projectName, relative_path, saved);
             if (viewRef.current?.state.doc.toString() === saved) {
                 dirtyMarked.current = false;
-                setIsDirty(false);
+                setIsDirtyRef.current(false);
             }
         } catch (error) {
             console.error(error);
@@ -293,6 +289,8 @@ export const CodeCanvas = forwardRef<CodeCanvasHandle, CodeCanvasProps>(({
             viewRef.current = null;
             forgetDiagnostics(relative_path);
         }
+        // The view is built once per mount (EditorPane keys this component by project and path); settings
+        // that change later are applied by the effects below through compartments, read here via refs.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [relative_path]);
 
@@ -307,6 +305,7 @@ export const CodeCanvas = forwardRef<CodeCanvasHandle, CodeCanvasProps>(({
             effects: diagnosticsConf.reconfigure(diagnosticsOn ? liveDiagnostics(projectName, relative_path) : []),
         });
         if (!diagnosticsOn) forgetDiagnostics(relative_path);
+        // projectName and relative_path are fixed for this mount; only the toggle matters.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [diagnosticsOn]);
 
@@ -354,6 +353,7 @@ export const CodeCanvas = forwardRef<CodeCanvasHandle, CodeCanvasProps>(({
 
         window.addEventListener("dischord-save", triggerSave);
         return () => window.removeEventListener("dischord-save", triggerSave);
+        // handleSave reads everything that can change through refs, so the listener only follows the file.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [relative_path, projectName]);
 
