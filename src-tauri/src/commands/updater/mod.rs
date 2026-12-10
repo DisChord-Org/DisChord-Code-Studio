@@ -11,7 +11,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::UpdateState;
 
-pub use ide::run_ide_update;
 pub use cli::setup_environment;
 pub use league::*;
 pub use window::*;
@@ -75,6 +74,14 @@ fn emit_progress(app_handle: &tauri::AppHandle, progress: Progress) {
     let _ = app_handle.emit("update-progress", payload);
 }
 
+/// Forgets the results of the previous run. The window reads this state when it opens to catch up on
+/// what it missed, so leftovers would show every row as already up to date before it is checked.
+fn reset_progress(app_handle: &tauri::AppHandle) {
+    let state = app_handle.state::<UpdateState>();
+    let mut map = state.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    map.clear();
+}
+
 #[tauri::command]
 pub fn get_update_state(app_handle: tauri::AppHandle) -> Vec<UpdateProgress> {
     let state = app_handle.state::<UpdateState>();
@@ -82,14 +89,12 @@ pub fn get_update_state(app_handle: tauri::AppHandle) -> Vec<UpdateProgress> {
     map.values().cloned().collect()
 }
 
-// Must run fully sequentially, never in parallel: the binaries share the same folder
-// (~/.dischord/bin), and running them in parallel was producing corrupted binaries when
-// the IDE auto-update killed the process in the middle of a concurrent download.
-//   1. Editor (the IDE's own auto-update)
-//   2. CLI ('chord')
-//   3. Compiler
-//   4. Embedded Node.js
-//   5. Embedded pnpm
+// The checks run in parallel, in three independent branches that never write the same files:
+//   - Editor: only asks whether there is a new version.
+//   - CLI ('chord'), then the compiler, which is updated through the CLI.
+//   - Embedded Node.js and pnpm, each in its own folder.
+// Installing a new editor version always waits for all of them: on Windows the installer ends the
+// process, and doing it while another branch was downloading left corrupted binaries.
 static SEQUENCE_RUNNING: AtomicBool = AtomicBool::new(false);
 
 struct SequenceGuard;
@@ -106,6 +111,9 @@ pub fn run_full_update_sequence(app_handle: tauri::AppHandle) -> Result<(), Stri
         return Err("Ya hay una actualización en curso. Espera a que termine.".into());
     }
 
+    // Before the window opens, so it never reads the previous run's results.
+    reset_progress(&app_handle);
+
     std::thread::spawn(move || {
         // Released on every exit path, including panics.
         let _guard = SequenceGuard;
@@ -117,21 +125,36 @@ pub fn run_full_update_sequence(app_handle: tauri::AppHandle) -> Result<(), Stri
             window::wait_update_window_ready(std::time::Duration::from_secs(10));
         }
 
-        // 1. Editor
-        tauri::async_runtime::block_on(run_ide_update(app_handle.clone()));
+        let ide_check = {
+            let app = app_handle.clone();
+            std::thread::spawn(move || tauri::async_runtime::block_on(ide::check_ide_update(&app)))
+        };
 
-        // 2. CLI
-        let cli_ready = cli::ensure_cli_updated(&app_handle);
+        let toolchain = {
+            let app = app_handle.clone();
+            std::thread::spawn(move || {
+                // The compiler only makes sense if the CLI ended up operational.
+                if cli::ensure_cli_updated(&app) {
+                    cli::update_compiler(&app);
+                } else {
+                    emit_progress(&app, Progress::new("compiler", "error").message("No se pudo comprobar: la CLI no está disponible."));
+                }
+            })
+        };
 
-        // 3. Compiler (only makes sense if the CLI ended up operational)
-        if cli_ready {
-            cli::update_compiler(&app_handle);
-        } else {
-            emit_progress(&app_handle, Progress::new("compiler", "error").message("No se pudo comprobar: la CLI no está disponible."));
+        let runtime = {
+            let app = app_handle.clone();
+            std::thread::spawn(move || runtime::ensure_runtime(app))
+        };
+
+        // A branch that panicked already left its row as it was; the others still count.
+        let _ = toolchain.join();
+        let _ = runtime.join();
+        let ide_update = ide_check.join().ok().flatten();
+
+        if let Some(update) = ide_update {
+            tauri::async_runtime::block_on(ide::install_ide_update(app_handle, update));
         }
-
-        // 4 and 5. Node.js and pnpm (ensure_runtime already does them in this order)
-        runtime::ensure_runtime(app_handle);
     });
     Ok(())
 }
