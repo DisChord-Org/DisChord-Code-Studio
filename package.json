@@ -10,7 +10,8 @@
     "lint": "eslint src",
     "test": "vitest run",
     "tauri": "tauri",
-    "icons": "node scripts/generate-file-icons.mjs"
+    "icons": "node scripts/generate-file-icons.mjs",
+    "tag:publish": "node scripts/tag-publish.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.1",

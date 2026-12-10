@@ -112,4 +112,4 @@ Lo mismo que ejecuta el CI (`.github/workflows/typecheck-lint-build.yml`):
 
 - Frontend: `pnpm exec tsc --noEmit`, `pnpm lint` y `pnpm test` sin errores (no uses `npx tsc`: falla por el `devEngines` de `package.json`).
 - Backend (en `src-tauri/`): `cargo check --all-targets`, `cargo clippy --all-targets -- -D warnings` y `cargo test` sin errores ni warnings.
-- Al publicar una versión, el tag `vX.Y.Z` debe coincidir con la versión de `package.json`, `src-tauri/tauri.conf.json` y `src-tauri/Cargo.toml`: el workflow de release falla si alguna no coincide.
+- Al publicar una versión, el tag `vX.Y.Z` debe coincidir con la versión de `package.json`, `src-tauri/tauri.conf.json` y `src-tauri/Cargo.toml`: el workflow de release falla si alguna no coincide. `pnpm tag:publish` lo hace por ti: comprueba las tres versiones, ofrece subir los commits pendientes, crea el tag y lo sube (`pnpm tag:publish --dry-run` para ver qué haría sin tocar nada).
