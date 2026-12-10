@@ -110,6 +110,7 @@ export const Editor = ({ projectName, onBack, onSwitchProject }: EditorInterface
                         <div className="flex-1 min-w-0 flex flex-col" {...dropOn("left")}>
                             <EditorPane
                                 pane="main"
+                                onQuickOpen={() => setOverlay("quickOpen")}
                                 projectName={projectName}
                                 tabs={leftTabs}
                                 activeTab={activeTab}

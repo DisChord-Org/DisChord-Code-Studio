@@ -226,9 +226,9 @@ function Update() {
             </ListGroup>
 
             {leagueBlock && (
-                <div className="max-w-xl mx-auto w-full mt-4 flex items-start gap-3 rounded-lg border border-amber-400/20 bg-amber-400/5 px-4 py-3 animate-in fade-in duration-300">
-                    <i className="bi bi-exclamation-triangle-fill text-amber-400 text-sm mt-0.5 shrink-0"></i>
-                    <p className="text-[11px] text-amber-200/90 leading-relaxed">
+                <div role="status" className="max-w-xl mx-auto w-full mt-4 flex items-start gap-3 rounded-md border border-border border-l-2 border-l-amber-400/70 bg-panel px-4 py-3 animate-in fade-in duration-300">
+                    <i className="bi bi-broadcast text-amber-400/80 text-[13px] mt-px shrink-0" aria-hidden="true"></i>
+                    <p className="text-[11px] text-gray-400 leading-relaxed">
                         {leagueBlock === "blocked"
                             ? "Actualmente en España hay fútbol y LaLiga ha bloqueado medio internet, nuestros servicios incluidos. No es tu conexión ni un fallo de la app. Los que hacemos software indie nos comemos el apagón por la ignorancia de Tebas, que solo busca llenar más su bolsillo por un servicio deficiente."
                             : "Estás en España y la conexión ha fallado. Si hay partido (no se ha podido comprobar), probablemente sea LaLiga bloqueando IPs de Cloudflare, y con ellas nuestro servicio y medio internet. Espera a que acabe o usa una VPN."}

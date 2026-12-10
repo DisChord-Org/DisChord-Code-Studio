@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import type { ReactNode } from "react";
+import { Children, cloneElement, isValidElement, useRef, useState } from "react";
+import type { FocusEvent, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { placementTransforms, tooltipGapPx, tooltipZIndex } from "./Tooltip.constants";
 import type { TooltipAnchor } from "./Tooltip.constants";
@@ -27,6 +27,20 @@ const anchorFor = (rect: DOMRect, placement: TooltipPlacement, align: TooltipAli
     return { x, y: placement === "top" ? rect.top - tooltipGapPx : rect.bottom + tooltipGapPx };
 };
 
+type Nameable = { "aria-label"?: string; children?: ReactNode };
+
+const hasVisibleText = (node: ReactNode) =>
+    Children.toArray(node).some((child) => (typeof child === "string" || typeof child === "number") && String(child).trim() !== "");
+
+/**
+ * The label is usually the only name an icon-only control has, so it doubles as its accessible name. Controls
+ * that already show text, or carry their own aria-label, keep theirs: there the tooltip only describes.
+ */
+const withAccessibleName = (children: ReactNode, label: string): ReactNode =>
+    isValidElement<Nameable>(children) && !children.props["aria-label"] && !hasVisibleText(children.props.children)
+        ? cloneElement(children, { "aria-label": label })
+        : children;
+
 export const Tooltip = ({ label, children, placement = "top", align = "center", className = "" }: TooltipProps) => {
     const triggerRef = useRef<HTMLSpanElement>(null);
     const [anchor, setAnchor] = useState<TooltipAnchor | null>(null);
@@ -35,6 +49,12 @@ export const Tooltip = ({ label, children, placement = "top", align = "center", 
         if (triggerRef.current) setAnchor(anchorFor(triggerRef.current.getBoundingClientRect(), placement, align));
     };
     const hide = () => setAnchor(null);
+    // Keyboard focus shows it too; a mouse click (which also focuses) does not.
+    const showOnFocus = (event: FocusEvent) => {
+        if (event.target instanceof Element && event.target.matches(":focus-visible")) show();
+    };
+
+    const named = withAccessibleName(children, label);
 
     return (
         <span
@@ -42,9 +62,11 @@ export const Tooltip = ({ label, children, placement = "top", align = "center", 
             onMouseEnter={show}
             onMouseLeave={hide}
             onMouseDown={hide}
+            onFocus={showOnFocus}
+            onBlur={hide}
             className={`relative inline-flex ${className}`.trim()}
         >
-            {children}
+            {named}
             {anchor && createPortal(
                 <span
                     role="tooltip"

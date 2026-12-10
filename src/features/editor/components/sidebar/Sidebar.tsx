@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FileNode } from "../../types";
 
 import { ContextMenu, Label } from "../../../../components/ui";
@@ -43,6 +43,12 @@ export const Sidebar = ({ files, onFileClick, projectName, onRefresh, onPathMove
         creating, setCreating, renamingPath, setRenamingPath,
         startCreate, startRename, submitCreate, submitRename, moveInto, deleteItem,
     } = useFileOperations({ projectName, onFileClick, onRefresh, onPathMoved, onPathDeleted, expand, setExpandedPaths, setSelectedPath, setNotice });
+
+    useEffect(() => {
+        const handleNewFile = () => startCreate("file", "");
+        window.addEventListener("dischord-new-file", handleNewFile);
+        return () => window.removeEventListener("dischord-new-file", handleNewFile);
+    }, [startCreate]);
 
     const { dragPath, dropTarget, setDropTarget, setDragPath, clearDrag, hoverTarget, dropInto } = useSidebarDrag({ expandedPaths, expand, moveInto });
 

@@ -15,6 +15,7 @@ import {
     type SettingsSection,
 } from "../features/settings";
 import { ShortcutSettings } from "../features/shortcuts";
+import { confirmAction } from "../utils/Dialogs";
 import { sectionTitles } from "./Settings.constants";
 
 const sectionPrefix = "section:";
@@ -27,6 +28,7 @@ function Settings({ onBack }: SettingsProps) {
     const { config, updateConfig } = useConfig();
     const [section, setSection] = useState<SettingsSection>("dashboard");
     const [editingJson, setEditingJson] = useState(false);
+    const [jsonDirty, setJsonDirty] = useState(false);
     const { sections, saveSection } = useConfigSections(config.advanced_mode);
 
     const loadedSection = section.startsWith(sectionPrefix)
@@ -37,17 +39,25 @@ function Settings({ onBack }: SettingsProps) {
         if (section.startsWith(sectionPrefix) && sections.length > 0 && !loadedSection) setSection("advanced");
     }, [section, sections, loadedSection]);
 
+    // While the JSON editor is open, "Volver" goes back to the sections instead of leaving Settings.
+    const handleBack = async () => {
+        if (!editingJson) return onBack();
+        if (jsonDirty && !(await confirmAction("Tienes cambios sin guardar en config.json. ¿Quieres descartarlos?", "Descartar", { title: "Cambios sin guardar" }))) return;
+        setJsonDirty(false);
+        setEditingJson(false);
+    };
+
     return (
         <div data-tauri-drag-region className="h-screen bg-app-bg flex flex-col text-white overflow-hidden select-none">
             <div data-tauri-drag-region className="h-10 bg-panel-alt shadow-[0_1px_3px_0_rgba(0,0,0,0.35)] flex items-center justify-between shrink-0 relative z-20">
                 {controlsOnLeft ? (
                     <>
                         <WindowControls />
-                        <BackButton onClick={onBack} className="mr-4" />
+                        <BackButton onClick={handleBack} className="mr-4" />
                     </>
                 ) : (
                     <>
-                        <BackButton onClick={onBack} className="ml-4" />
+                        <BackButton onClick={handleBack} className="ml-4" />
                         <WindowControls className="ml-2" />
                     </>
                 )}
@@ -55,7 +65,7 @@ function Settings({ onBack }: SettingsProps) {
 
             {editingJson ? (
                 <div className="flex-1 overflow-hidden">
-                    <JsonFileEditor />
+                    <JsonFileEditor onDirtyChange={setJsonDirty} />
                 </div>
             ) : (
                 <div className="flex flex-1 overflow-hidden">

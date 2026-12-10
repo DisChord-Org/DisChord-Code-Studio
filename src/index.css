@@ -16,6 +16,17 @@
     --color-menu-border: #2b2d31;
 }
 
+/*
+ * One focus ring for every control, shown only for keyboard focus (a click does not trigger :focus-visible).
+ * In the base layer, so a component that draws its own focus state can still override it with utilities.
+ */
+@layer base {
+    :where(button, a, select, summary, [role="button"], [role="tab"]):focus-visible {
+        outline: 1px solid var(--color-accent);
+        outline-offset: 2px;
+    }
+}
+
 @font-face {
     font-family: "Monocraft";
     src: url("/fonts/monocraft/Monocraft.ttf") format("truetype");

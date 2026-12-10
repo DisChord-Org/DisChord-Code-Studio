@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Button, Title, Label, Logo, Modal, Tooltip, WindowControls, controlsOnLeft } from "../components/ui";
+import { Button, EmptyState, Title, Label, Logo, Modal, Tooltip, WindowControls, controlsOnLeft } from "../components/ui";
 import { ProjectCard, CreatingProjectCard, useDashboard } from "../features/dashboard";
 import { formatRelativeTime } from "../utils/Time";
 import { ProjectTime } from "../features/time-tracking";
@@ -18,6 +18,8 @@ function Dashboard({ onSelectProject, onOpenSettings }: DashboardProps) {
     const {
         projects,
         loading,
+        loadError,
+        retryLoad,
         creatingProjectName,
         updating,
         appVersion,
@@ -34,7 +36,7 @@ function Dashboard({ onSelectProject, onOpenSettings }: DashboardProps) {
             
             <Modal 
                 isOpen={isModalOpen}
-                title="Nuevo Proyecto"
+                title="Nuevo proyecto"
                 placeholder="Mi proyecto"
                 confirmLabel="Crear"
                 onClose={() => setIsModalOpen(false)}
@@ -46,7 +48,7 @@ function Dashboard({ onSelectProject, onOpenSettings }: DashboardProps) {
 
             <div className="flex flex-col flex-1 min-h-0 max-w-2xl w-full">
                 <div className="flex justify-between items-end mb-4 shrink-0">
-                    <Label className="mb-2">Tus Workflows</Label>
+                    <Label className="mb-2">Tus proyectos</Label>
 
                     <div className="flex items-center gap-2">
                         <ViewModeToggle
@@ -66,6 +68,15 @@ function Dashboard({ onSelectProject, onOpenSettings }: DashboardProps) {
 
                 {loading ? (
                     <p className="text-gray-500 animate-pulse">Buscando en Documentos...</p>
+                ) : loadError ? (
+                    <div className="border-2 border-dashed border-border rounded-xl">
+                        <EmptyState icon="bi-exclamation-triangle" tone="danger" size="md">
+                            No se pudieron cargar tus proyectos: {loadError}
+                            <Button variant="ghost" size="sm" onClick={retryLoad} className="mt-2 block mx-auto">
+                                Reintentar
+                            </Button>
+                        </EmptyState>
+                    </div>
                 ) : projects.length > 0 || creatingProjectName ? (
                     <div className="custom-scrollbar flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-1">
                     <div
@@ -101,8 +112,13 @@ function Dashboard({ onSelectProject, onOpenSettings }: DashboardProps) {
                     </div>
                     </div>
                 ) : (
-                    <div className="p-8 border-2 border-dashed border-border rounded-xl text-center">
-                        <p className="text-gray-500 text-sm">No existen proyectos.</p>
+                    <div className="border-2 border-dashed border-border rounded-xl">
+                        <EmptyState icon="bi-folder2-open" size="md">
+                            Todavía no tienes proyectos.
+                            <Button size="sm" onClick={() => setIsModalOpen(true)} className="mt-3 block mx-auto">
+                                Crear tu primer proyecto
+                            </Button>
+                        </EmptyState>
                     </div>
                 )}
             </div>
@@ -135,7 +151,7 @@ function Dashboard({ onSelectProject, onOpenSettings }: DashboardProps) {
                 </Tooltip>
             </div>
 
-            <span className="absolute bottom-0 left-1/2 -translate-x-1/2 h-10 flex items-center text-[10px] font-mono text-gray-600 tracking-widest uppercase opacity-50 pointer-events-none">
+            <span className="absolute bottom-0 left-1/2 -translate-x-1/2 h-10 flex items-center text-[10px] font-mono text-gray-500 tracking-widest uppercase pointer-events-none">
                 v{appVersion}
             </span>
 

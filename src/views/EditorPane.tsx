@@ -22,6 +22,8 @@ interface EditorPaneProps {
     goto?: GotoTarget | null;
     requireFocus?: boolean;
     sideContent?: ReactNode;
+    /** Opens the quick-open search, offered when no tab is open. */
+    onQuickOpen?: () => void;
 }
 
 /** One side of the editor: its tab bar and whatever the active tab shows. */
@@ -43,9 +45,10 @@ export const EditorPane = ({
     goto,
     requireFocus,
     sideContent,
+    onQuickOpen,
 }: EditorPaneProps) => {
     const renderBody = () => {
-        if (!activeTab) return <EmptyEditor />;
+        if (!activeTab) return <EmptyEditor onQuickOpen={onQuickOpen} />;
 
         if (activeTab.kind === "packages") {
             return (

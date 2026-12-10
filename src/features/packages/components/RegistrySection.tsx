@@ -189,7 +189,7 @@ export const RegistrySection = ({
                                             <select
                                                 value={version}
                                                 onChange={(e) => onSelectVersion(pkg.name, e.target.value)}
-                                                className="appearance-none bg-white/[0.04] hover:bg-white/[0.08] rounded pl-2 pr-5 py-0.5 text-[11px] font-mono text-gray-400 hover:text-gray-200 outline-none cursor-pointer transition-colors"
+                                                className="appearance-none bg-white/[0.04] hover:bg-white/[0.08] rounded pl-2 pr-5 py-0.5 text-[11px] font-mono text-gray-400 hover:text-gray-200 cursor-pointer transition-colors"
                                             >
                                                 {pkg.versions.map((v) => (
                                                     <option key={v.tag} value={v.tag} className="bg-panel text-gray-200">

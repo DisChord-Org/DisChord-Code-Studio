@@ -76,6 +76,19 @@ const updateConfig = async (patch: Partial<AppConfig>) => {
     await saveChain;
 };
 
+/**
+ * Reads config.json again, for when it was written outside `updateConfig` (the raw JSON editor). Without
+ * this the next `updateConfig` would save the old values over what was written by hand.
+ */
+export const reloadConfig = async (): Promise<AppConfig> => {
+    await saveChain;
+    current = await configApi.get();
+    loaded = true;
+    applyCss(current);
+    emit();
+    return current;
+};
+
 const subscribe = (notifyChange: () => void) => {
     subscribers.add(notifyChange);
     return () => subscribers.delete(notifyChange);

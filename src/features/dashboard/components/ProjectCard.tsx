@@ -12,8 +12,16 @@ interface ProjectCardProps {
 
 export const ProjectCard = ({ title, subtitle, meta, stacked = false, onClick, onDelete }: ProjectCardProps) => {
     return (
-        <div 
+        // Not a <button>: it holds the delete button, and buttons cannot nest. Role and keys make it one anyway.
+        <div
+            role="button"
+            tabIndex={0}
             onClick={onClick}
+            onKeyDown={(e) => {
+                if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+                e.preventDefault();
+                onClick?.();
+            }}
             className="group flex items-center justify-between p-4 bg-panel border border-border rounded-lg hover:border-accent/50 transition-colors cursor-pointer"
         >
             <div>
@@ -28,15 +36,16 @@ export const ProjectCard = ({ title, subtitle, meta, stacked = false, onClick, o
             </div>
 
             {onDelete && (
-                <Tooltip label="Borrar proyecto" className="opacity-0 group-hover:opacity-100 transition-opacity">
+                <Tooltip label="Borrar proyecto" className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
                     <button
                         onClick={(e) => {
                             e.stopPropagation();
                             onDelete();
                         }}
-                        className="p-2 hover:bg-red-500/10 rounded text-red-400"
+                        onKeyDown={(e) => e.stopPropagation()}
+                        className="w-8 h-8 flex items-center justify-center hover:bg-red-500/10 rounded text-red-400"
                     >
-                    ✕
+                        <i className="bi bi-trash3 text-[13px]"></i>
                     </button>
                 </Tooltip>
             )}

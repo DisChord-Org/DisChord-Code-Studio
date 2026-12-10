@@ -9,16 +9,28 @@ import { indentWithTab } from "@codemirror/commands";
 import { dischordEditorTheme } from "../../../languages/editor-theme";
 import { languageFor, loadedLanguageFor } from "../../../languages/language-for-file";
 import { ModifiedBadge } from "../../../components/ui";
-import { useShortcut } from "../../shortcuts";
+import { setKeybindingOverrides, useShortcut } from "../../shortcuts";
+import { reloadConfig } from "../useConfig";
 import { notify } from "../../../utils/Toasts";
 
 const language = new Compartment();
 
-export const JsonFileEditor = () => {
+interface JsonFileEditorProps {
+    /** Called whenever the text starts or stops differing from what is saved. */
+    onDirtyChange?: (dirty: boolean) => void;
+}
+
+export const JsonFileEditor = ({ onDirtyChange }: JsonFileEditorProps) => {
     const editorRef = useRef<HTMLDivElement>(null);
     const viewRef = useRef<EditorView | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const [isDirty, setIsDirty] = useState(false);
+    const [isDirty, setIsDirtyState] = useState(false);
+    const onDirtyChangeRef = useRef(onDirtyChange);
+    onDirtyChangeRef.current = onDirtyChange;
+    const setIsDirty = (dirty: boolean) => {
+        setIsDirtyState(dirty);
+        onDirtyChangeRef.current?.(dirty);
+    };
     const [shaking, setShaking] = useState(false);
 
     const triggerShake = () => {
@@ -43,6 +55,9 @@ export const JsonFileEditor = () => {
         try {
             await configApi.saveRaw(content);
             setIsDirty(false);
+            // The rest of the app keeps its own copy: refresh it so a later setting change does not undo this save.
+            const fresh = await reloadConfig();
+            setKeybindingOverrides(fresh.keybindings ?? {});
         } catch (error) {
             triggerShake();
             notify("error", "No se pudo guardar config.json.", [String(error)]);

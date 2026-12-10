@@ -26,7 +26,7 @@ export const DashboardSettings = ({ config, updateConfig }: DashboardSettingsPro
             <div className="flex items-center justify-between py-3 border-b border-white/5">
                 <div>
                     <p className="text-sm text-gray-200 font-medium">Vista de proyectos</p>
-                    <p className="text-xs text-gray-500 mt-0.5">Cómo se muestran tus workflows en el Dashboard.</p>
+                    <p className="text-xs text-gray-500 mt-0.5">Cómo se muestran tus proyectos en el Dashboard.</p>
                 </div>
 
                 <ViewModeToggle

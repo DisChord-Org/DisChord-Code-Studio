@@ -47,5 +47,6 @@ export interface OpenHiddenFileDetail {
 declare global {
     interface WindowEventMap {
         "open-hidden-file": CustomEvent<OpenHiddenFileDetail>;
+        "dischord-new-file": Event;
     }
 }

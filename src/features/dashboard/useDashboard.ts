@@ -11,6 +11,7 @@ const appWindow = getCurrentWindow();
 export const useDashboard = () => {
     const [projects, setProjects] = useState<ProjectSummary[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [creatingProjectName, setCreatingProjectName] = useState<string | null>(null);
     const [updating, setUpdating] = useState(false);
     const [appVersion, setAppVersion] = useState<string>("");
@@ -57,8 +58,10 @@ export const useDashboard = () => {
             await projectApi.createProjectsFolder();
             const list = await projectApi.list();
             setProjects(list);
+            setLoadError(null);
         } catch (error) {
             console.error("Fallo al cargar proyectos:", error);
+            setLoadError(String(error));
         } finally {
             setLoading(false);
         }
@@ -67,6 +70,11 @@ export const useDashboard = () => {
     useEffect(() => {
         loadProjects();
     }, []);
+
+    const retryLoad = () => {
+        setLoading(true);
+        loadProjects();
+    };
 
     const handleCreateProject = async (name: string) => {
         if (!name) return;
@@ -114,6 +122,8 @@ export const useDashboard = () => {
     return {
         projects,
         loading,
+        loadError,
+        retryLoad,
         creatingProjectName,
         updating,
         appVersion,

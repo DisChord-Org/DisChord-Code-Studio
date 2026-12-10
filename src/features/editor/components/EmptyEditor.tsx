@@ -3,6 +3,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { Button, Logo } from "../../../components/ui";
 import { showError } from "../../../utils/Dialogs";
 import { supportServerUrl, websiteUrl } from "../../../utils/Links";
+import { useShortcutLabel } from "../../shortcuts";
 
 const open = async (url: string) => {
     try {
@@ -47,10 +48,15 @@ const usePointerPosition = (element: React.RefObject<HTMLDivElement | null>) => 
     }, [element]);
 };
 
-/** What the editor shows when no tab is open: the mark, the name of the app and where to find the project. */
-export const EmptyEditor = () => {
+interface EmptyEditorProps {
+    onQuickOpen?: () => void;
+}
+
+/** What the editor shows when no tab is open: the mark, how to start working, and where to find help. */
+export const EmptyEditor = ({ onQuickOpen }: EmptyEditorProps) => {
     const root = useRef<HTMLDivElement>(null);
     usePointerPosition(root);
+    const quickOpenKeys = useShortcutLabel("file.quickOpen");
 
     return (
         <div
@@ -76,11 +82,25 @@ export const EmptyEditor = () => {
             <p className="relative text-lg font-semibold tracking-tight text-gray-400">DisChord Code Studio</p>
 
             <div className="relative flex items-center gap-2">
-                <Button variant="secondary" size="sm" onClick={() => open(supportServerUrl)} className="flex items-center gap-2">
+                {onQuickOpen && (
+                    <Button variant="secondary" size="sm" onClick={onQuickOpen} className="flex items-center gap-2">
+                        <i className="bi bi-search text-[13px]"></i>
+                        Abrir archivo
+                        {quickOpenKeys && <span className="text-gray-500">{quickOpenKeys}</span>}
+                    </Button>
+                )}
+                <Button variant="secondary" size="sm" onClick={() => window.dispatchEvent(new Event("dischord-new-file"))} className="flex items-center gap-2">
+                    <i className="bi bi-file-earmark-plus text-[13px]"></i>
+                    Nuevo archivo
+                </Button>
+            </div>
+
+            <div className="relative flex items-center gap-1">
+                <Button variant="ghost" size="sm" onClick={() => open(supportServerUrl)} className="flex items-center gap-2">
                     <i className="bi bi-discord text-[13px]"></i>
                     Servidor de soporte
                 </Button>
-                <Button variant="secondary" size="sm" onClick={() => open(websiteUrl)} className="flex items-center gap-2">
+                <Button variant="ghost" size="sm" onClick={() => open(websiteUrl)} className="flex items-center gap-2">
                     <i className="bi bi-globe2 text-[13px]"></i>
                     Sitio web
                 </Button>
