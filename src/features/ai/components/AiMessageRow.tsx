@@ -4,6 +4,7 @@ import { useCopy } from "../useCopy";
 import { noticeIcons, noticeStyles, toolIcons } from "./AiMessageRow.constants";
 import { AmayaIcon } from "./AmayaIcon";
 import { Markdown } from "./Markdown";
+import { ThinkingLabel } from "./ThinkingLabel";
 import { useSmoothedText } from "../useSmoothedText";
 
 type Item<K extends AiItem["kind"]> = Extract<AiItem, { kind: K }>;
@@ -57,7 +58,7 @@ export const AssistantRow = memo(({ item, onContinue }: AssistantRowProps) => {
         <AmayaSide avatar className="ai-enter group">
             <div className="pt-0.5">
                 {shown && <Markdown>{shown}</Markdown>}
-                {item.streaming && !item.content && <span className="ai-thinking text-[13px] leading-relaxed" role="status">Pensando…</span>}
+                {item.streaming && !item.content && <ThinkingLabel />}
                 {writing && shown && <span className="-mb-0.5 ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-gray-500" aria-hidden="true" />}
             </div>
             {item.cancelled && !writing && <p className="mt-1 text-xs italic text-gray-500">Generación cancelada</p>}
@@ -122,6 +123,6 @@ export const NoticeRow = memo(({ item }: { item: Item<"notice"> }) => (
 
 export const ThinkingRow = () => (
     <AmayaSide avatar className="ai-enter">
-        <span className="ai-thinking inline-block pt-0.5 text-[13px] leading-relaxed" role="status">Pensando…</span>
+        <div className="pt-0.5"><ThinkingLabel /></div>
     </AmayaSide>
 );
