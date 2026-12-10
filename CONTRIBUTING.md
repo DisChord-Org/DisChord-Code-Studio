@@ -65,7 +65,7 @@ Resto de carpetas:
 - Llamadas sin valor de retorno relevante: terminando en `.catch(console.error)`.
 - Eventos: `listen` de `@tauri-apps/api/event`.
 - Ventana actual: `getCurrentWindow()` de `@tauri-apps/api/window`, izada a una constante de módulo fuera del componente (no dentro del cuerpo del componente).
-- Patrón de configuración: el hook `useConfig` (`src/features/settings/useConfig.ts`) es la referencia — estado sembrado con un `DEFAULT_CONFIG`, carga vía `invoke("get_config")` en un `useEffect`, y `updateConfig` hace una actualización optimista del estado local antes de persistir. Si un valor de config necesita reflejarse en una variable CSS (p. ej. la fuente del editor), hazlo en un `useEffect` dentro del propio hook, no en cada componente consumidor.
+- Patrón de configuración: el hook `useConfig` (`src/features/settings/useConfig.ts`) es la referencia — un único almacén a nivel de módulo, compartido por todos los componentes mediante `useSyncExternalStore` y sembrado con `defaultConfig`; se carga una sola vez vía `configApi.get()` al montarse el primer consumidor, y `updateConfig` aplica el cambio al momento y después lo guarda, en cola para que dos guardados no se crucen. Si un valor de config necesita reflejarse en una variable CSS (p. ej. la fuente del editor), aplícalo en `applyCss`, dentro del propio módulo, no en cada componente consumidor. Si `config.json` se escribe por otra vía (como el editor JSON de Ajustes), llama a `reloadConfig()` después; si no, el siguiente `updateConfig` guardaría encima los valores viejos.
 
 ## Backend (Rust)
 
