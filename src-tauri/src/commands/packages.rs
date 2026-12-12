@@ -228,6 +228,25 @@ pub enum Severity {
     Error,
 }
 
+/// Why the CLI will not install a package unless the user accepts it (`--allow-unsigned`).
+#[derive(Serialize, Clone, Copy, PartialEq, Eq, Debug)]
+#[serde(rename_all = "snake_case")]
+pub enum ConsentReason {
+    /// The package is not signed.
+    Unsigned,
+    /// The package is signed, but it comes from a source DisChord has not verified (trust level Unknown).
+    Untrusted,
+}
+
+/// The CLI reports the reason as a phase of its own, right before going on or giving up.
+fn consent_reason(phase: &str) -> Option<ConsentReason> {
+    match phase {
+        "unsigned" => Some(ConsentReason::Unsigned),
+        "untrusted" => Some(ConsentReason::Untrusted),
+        _ => None,
+    }
+}
+
 #[derive(Serialize, Clone)]
 pub struct PkgResult {
     pub package: String,
@@ -236,12 +255,16 @@ pub struct PkgResult {
     pub message: Option<String>,
     pub severity: Severity,
     pub warned: bool,
+    /// Set when the CLI flagged the package as needing the user's consent.
+    pub consent: Option<ConsentReason>,
 }
 
 #[derive(Serialize)]
 pub struct PkgOpOutcome {
     pub success: bool,
     pub changed: bool,
+    /// The operation only failed because a package needs the user's consent: ask, then run it again allowing it.
+    pub needs_consent: bool,
     pub output: String,
     pub results: Vec<PkgResult>,
 }
@@ -256,7 +279,8 @@ fn phase_severity(op: &str, phase: &str) -> Option<Severity> {
     }
 }
 
-fn summarize(op: &str, root: Option<&str>, events: &[PkgLine], exit_ok: bool) -> PkgOpOutcome {
+/// `consent_given` tells whether the operation already ran with `--allow-unsigned`: a failure then is never a request for consent.
+fn summarize(op: &str, root: Option<&str>, events: &[PkgLine], exit_ok: bool, consent_given: bool) -> PkgOpOutcome {
     let mut results: Vec<PkgResult> = Vec::new();
 
     for event in events {
@@ -272,6 +296,7 @@ fn summarize(op: &str, root: Option<&str>, events: &[PkgLine], exit_ok: bool) ->
                     message: None,
                     severity: Severity::Info,
                     warned: false,
+                    consent: None,
                 });
                 results.len() - 1
             }
@@ -282,8 +307,9 @@ fn summarize(op: &str, root: Option<&str>, events: &[PkgLine], exit_ok: bool) ->
         if event.version.is_some() {
             result.version = event.version.clone();
         }
-        if event.phase == "unsigned" {
+        if let Some(reason) = consent_reason(&event.phase) {
             result.warned = true;
+            result.consent = Some(reason);
         }
 
         if let Some(severity) = severity {
@@ -305,6 +331,11 @@ fn summarize(op: &str, root: Option<&str>, events: &[PkgLine], exit_ok: bool) ->
 
     let changed = results.iter().any(|r| r.severity == Severity::Success);
 
+    // One is enough: a dependency the CLI stopped at also fails the package that needs it, which never asked for anything itself.
+    let needs_consent = !success
+        && !consent_given
+        && results.iter().any(|r| r.severity == Severity::Error && r.consent.is_some());
+
     let output = results
         .iter()
         .map(|r| match &r.message {
@@ -314,7 +345,7 @@ fn summarize(op: &str, root: Option<&str>, events: &[PkgLine], exit_ok: bool) ->
         .collect::<Vec<_>>()
         .join("\n");
 
-    PkgOpOutcome { success, changed, output, results }
+    PkgOpOutcome { success, changed, needs_consent, output, results }
 }
 
 fn run_pkg_json_op(
@@ -323,11 +354,16 @@ fn run_pkg_json_op(
     args: &[&str],
     cwd: Option<&Path>,
     root: Option<&str>,
+    allow_unsigned: bool,
     context: &str,
 ) -> Result<PkgOpOutcome, String> {
     let mut command = resolve_chord_command(app_handle);
     strip_npm_env(&mut command);
     command.arg("pkg").args(args).arg("--json");
+    // Only once the user accepted it: a CLI that predates the flag never asks, so it never receives it either.
+    if allow_unsigned {
+        command.arg("--allow-unsigned");
+    }
     command.stdout(Stdio::piped());
     command.stderr(Stdio::null());
 
@@ -364,7 +400,7 @@ fn run_pkg_json_op(
     });
 
     let exit_ok = matches!(child.wait(), Ok(status) if status.success());
-    let outcome = summarize(op, root, &events, exit_ok);
+    let outcome = summarize(op, root, &events, exit_ok, allow_unsigned);
 
     if outcome.success {
         info!("{}: éxito ({})", context, args.join(" "));
@@ -376,10 +412,10 @@ fn run_pkg_json_op(
 }
 
 #[tauri::command]
-pub async fn pkg_install(app_handle: tauri::AppHandle, name: String, version: String) -> Result<PkgOpOutcome, String> {
+pub async fn pkg_install(app_handle: tauri::AppHandle, name: String, version: String, allow_unsigned: Option<bool>) -> Result<PkgOpOutcome, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let target = format!("{}@{}", name, normalize_version(&version));
-        run_pkg_json_op(&app_handle, "install", &["install", &target], None, Some(&name), "No se pudo ejecutar 'chord pkg install'")
+        run_pkg_json_op(&app_handle, "install", &["install", &target], None, Some(&name), allow_unsigned.unwrap_or(false), "No se pudo ejecutar 'chord pkg install'")
     })
     .await
     .map_err(|e| e.to_string())?
@@ -389,7 +425,7 @@ pub async fn pkg_install(app_handle: tauri::AppHandle, name: String, version: St
 pub async fn pkg_uninstall(app_handle: tauri::AppHandle, name: String, version: String) -> Result<PkgOpOutcome, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let version = normalize_version(&version);
-        run_pkg_json_op(&app_handle, "uninstall", &["uninstall", &name, &version], None, Some(&name), "No se pudo ejecutar 'chord pkg uninstall'")
+        run_pkg_json_op(&app_handle, "uninstall", &["uninstall", &name, &version], None, Some(&name), false, "No se pudo ejecutar 'chord pkg uninstall'")
     })
     .await
     .map_err(|e| e.to_string())?
@@ -400,7 +436,7 @@ pub async fn pkg_use(app_handle: tauri::AppHandle, project_name: String, name: S
     tauri::async_runtime::spawn_blocking(move || {
         let version = normalize_version(&version);
         let project_dir = resolve_in_project(&app_handle, &project_name, "")?;
-        let outcome = run_pkg_json_op(&app_handle, "use", &["use", &name, &version], Some(&project_dir), Some(&name), "No se pudo ejecutar 'chord pkg use'")?;
+        let outcome = run_pkg_json_op(&app_handle, "use", &["use", &name, &version], Some(&project_dir), Some(&name), false, "No se pudo ejecutar 'chord pkg use'")?;
 
         if outcome.success {
             ensure_lib_gitignored(&project_dir);
@@ -416,17 +452,17 @@ pub async fn pkg_use(app_handle: tauri::AppHandle, project_name: String, name: S
 pub async fn pkg_unuse(app_handle: tauri::AppHandle, project_name: String, name: String) -> Result<PkgOpOutcome, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let project_dir = resolve_in_project(&app_handle, &project_name, "")?;
-        run_pkg_json_op(&app_handle, "unuse", &["unuse", &name], Some(&project_dir), Some(&name), "No se pudo ejecutar 'chord pkg unuse'")
+        run_pkg_json_op(&app_handle, "unuse", &["unuse", &name], Some(&project_dir), Some(&name), false, "No se pudo ejecutar 'chord pkg unuse'")
     })
     .await
     .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-pub async fn pkg_sync(app_handle: tauri::AppHandle, project_name: String) -> Result<PkgOpOutcome, String> {
+pub async fn pkg_sync(app_handle: tauri::AppHandle, project_name: String, allow_unsigned: Option<bool>) -> Result<PkgOpOutcome, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let project_dir = resolve_in_project(&app_handle, &project_name, "")?;
-        let outcome = run_pkg_json_op(&app_handle, "sync", &["sync"], Some(&project_dir), None, "No se pudo ejecutar 'chord pkg sync'")?;
+        let outcome = run_pkg_json_op(&app_handle, "sync", &["sync"], Some(&project_dir), None, allow_unsigned.unwrap_or(false), "No se pudo ejecutar 'chord pkg sync'")?;
 
         if outcome.success {
             ensure_lib_gitignored(&project_dir);
@@ -471,7 +507,7 @@ mod tests {
     #[test]
     fn a_clean_install_succeeds_and_changes_something() {
         let events = [line("http", "downloading", None), line("json", "done", None), line("http", "done", None)];
-        let outcome = summarize("install", Some("http"), &events, true);
+        let outcome = summarize("install", Some("http"), &events, true, false);
         assert!(outcome.success);
         assert!(outcome.changed);
         assert_eq!(outcome.results.len(), 2);
@@ -481,7 +517,7 @@ mod tests {
     #[test]
     fn a_failed_dependency_fails_the_operation_and_keeps_its_message() {
         let events = [line("json", "error", Some("checksum mismatch")), line("http", "done", None)];
-        let outcome = summarize("install", Some("http"), &events, true);
+        let outcome = summarize("install", Some("http"), &events, true, false);
         assert!(!outcome.success);
         let json = outcome.results.iter().find(|r| r.package == "json").unwrap();
         assert_eq!(json.severity, Severity::Error);
@@ -491,7 +527,7 @@ mod tests {
     #[test]
     fn a_later_success_does_not_hide_an_earlier_error() {
         let events = [line("http", "error", Some("boom")), line("http", "done", Some("ok"))];
-        let outcome = summarize("install", Some("http"), &events, true);
+        let outcome = summarize("install", Some("http"), &events, true, false);
         let http = &outcome.results[0];
         assert_eq!(http.severity, Severity::Error);
         assert_eq!(http.message.as_deref(), Some("boom"));
@@ -500,23 +536,23 @@ mod tests {
 
     #[test]
     fn the_root_package_must_reach_an_outcome() {
-        let outcome = summarize("install", Some("http"), &[line("http", "downloading", None)], true);
+        let outcome = summarize("install", Some("http"), &[line("http", "downloading", None)], true, false);
         assert!(!outcome.success, "an install that never finished the requested package is not a success");
-        assert!(summarize("sync", None, &[], true).success);
-        assert!(!summarize("sync", None, &[], false).success);
+        assert!(summarize("sync", None, &[], true, false).success);
+        assert!(!summarize("sync", None, &[], false, false).success);
     }
 
     #[test]
     fn unsigned_packages_are_flagged() {
         let events = [line("http", "unsigned", None), line("http", "done", None)];
-        let outcome = summarize("install", Some("http"), &events, true);
+        let outcome = summarize("install", Some("http"), &events, true, false);
         assert!(outcome.results[0].warned);
         assert!(outcome.success);
     }
 
     #[test]
     fn nothing_to_do_is_not_a_change() {
-        let outcome = summarize("install", Some("http"), &[line("http", "already_installed", None)], true);
+        let outcome = summarize("install", Some("http"), &[line("http", "already_installed", None)], true, false);
         assert!(outcome.success);
         assert!(!outcome.changed);
     }
@@ -550,5 +586,83 @@ mod tests {
         let entry = PackageEntry::from(raw);
         assert_eq!(entry.versions.iter().map(|v| v.tag.as_str()).collect::<Vec<_>>(), ["v2", "v1"]);
         assert_eq!(entry.latest_version, "v2");
+    }
+
+    #[test]
+    fn an_installed_package_is_a_success_that_needs_nothing() {
+        let events = [line("ent", "checking", None), line("ent", "done", None)];
+        let outcome = summarize("install", Some("ent"), &events, true, false);
+
+        assert!(outcome.success);
+        assert!(outcome.changed);
+        assert!(!outcome.needs_consent);
+        assert_eq!(outcome.results[0].consent, None);
+    }
+
+    #[test]
+    fn a_package_the_cli_stopped_at_asks_for_consent() {
+        for (phase, reason) in [("unsigned", ConsentReason::Unsigned), ("untrusted", ConsentReason::Untrusted)] {
+            let events = [line("ent", "checking", None), line("ent", phase, Some("aviso")), line("ent", "error", Some("Instalación abortada"))];
+            let outcome = summarize("install", Some("ent"), &events, false, false);
+
+            assert!(!outcome.success);
+            assert!(outcome.needs_consent, "{phase}");
+            assert_eq!(outcome.results[0].consent, Some(reason));
+            assert!(outcome.results[0].warned);
+        }
+    }
+
+    #[test]
+    fn a_failure_after_consent_was_given_does_not_ask_again() {
+        let events = [line("ent", "unsigned", Some("aviso")), line("ent", "error", Some("fallo de red"))];
+        let outcome = summarize("install", Some("ent"), &events, false, true);
+
+        assert!(!outcome.success);
+        assert!(!outcome.needs_consent);
+    }
+
+    #[test]
+    fn a_plain_error_never_asks_for_consent() {
+        let events = [line("ent", "checking", None), line("ent", "error", Some("paquete oficial sin firmar"))];
+        let outcome = summarize("install", Some("ent"), &events, false, false);
+
+        assert!(!outcome.success);
+        assert!(!outcome.needs_consent);
+    }
+
+    #[test]
+    fn a_dependency_that_needs_consent_asks_for_the_package_that_depends_on_it() {
+        let events = [
+            line("app", "checking", None),
+            line("ent", "unsigned", Some("aviso")),
+            line("ent", "error", Some("Instalación abortada")),
+            line("app", "error", Some("No se pudieron restaurar las dependencias de app.")),
+        ];
+        let outcome = summarize("install", Some("app"), &events, false, false);
+
+        assert!(!outcome.success);
+        assert!(outcome.needs_consent);
+        assert_eq!(outcome.results.iter().filter(|r| r.consent.is_some()).count(), 1);
+    }
+
+    #[test]
+    fn an_unsigned_package_installed_by_an_older_cli_is_a_warned_success() {
+        let events = [line("ent", "unsigned", Some("aviso")), line("ent", "done", None)];
+        let outcome = summarize("install", Some("ent"), &events, true, false);
+
+        assert!(outcome.success);
+        assert!(!outcome.needs_consent);
+        assert!(outcome.results[0].warned);
+    }
+
+    #[test]
+    fn nothing_to_undo_is_informative_and_succeeds() {
+        let unuse = summarize("unuse", Some("ent"), &[line("ent", "not_linked", Some("no vinculada"))], true, false);
+        assert!(unuse.success);
+        assert!(!unuse.changed);
+
+        let uninstall = summarize("uninstall", Some("ent"), &[line("ent", "not_installed", Some("no instalada"))], true, false);
+        assert!(uninstall.success);
+        assert!(!uninstall.changed);
     }
 }

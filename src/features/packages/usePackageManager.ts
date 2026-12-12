@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { packagesApi } from "../../api";
 import { listen } from "@tauri-apps/api/event";
 import type { PackageEntry, PkgOp, PkgOpOutcome, PkgProgressEvent, ProjectLibrary } from "./types";
-import { describeOutcome, friendlyError, opKey } from "./components/PackageManager.utils";
+import { consentQuestion, describeOutcome, friendlyError, opKey } from "./components/PackageManager.utils";
 import { confirmAction } from "../../utils/Dialogs";
 import { notify } from "../../utils/Toasts";
 
@@ -116,6 +116,23 @@ export const usePackageManager = ({ projectName }: UsePackageManagerArgs) => {
         }
     };
 
+    /**
+     * Runs an operation that may install packages. When the CLI stops at one that is unsigned or of an unverified
+     * source, asks the user and, only if they accept, runs the operation again allowing it.
+     */
+    const withConsent = async (run: (allowUnsigned: boolean) => Promise<PkgOpOutcome>): Promise<PkgOpOutcome> => {
+        const outcome = await run(false);
+        if (!outcome.needs_consent) return outcome;
+
+        const question = consentQuestion(outcome);
+        const accepted = await confirmAction(question.message, question.confirmLabel, { title: question.title, detail: question.detail });
+        // Declined: the first outcome already says that nothing was installed, and why.
+        if (!accepted) return outcome;
+
+        setProgress({});
+        return run(true);
+    };
+
     const handleSearch = () => {
         loadRegistry(query);
     };
@@ -123,7 +140,7 @@ export const usePackageManager = ({ projectName }: UsePackageManagerArgs) => {
     const handleInstall = (pkg: PackageEntry) => {
         const version = versionFor(pkg);
         runOp("install", pkg.name, opKey("install", pkg.name, version), () =>
-            packagesApi.install(pkg.name, version), refreshInstalledAndLibs);
+            withConsent((allowUnsigned) => packagesApi.install(pkg.name, version, allowUnsigned)), refreshInstalledAndLibs);
     };
 
     const handleUse = (pkg: PackageEntry) => {
@@ -137,7 +154,7 @@ export const usePackageManager = ({ projectName }: UsePackageManagerArgs) => {
         const version = pkg.latest_version;
         runOp("use", pkg.name, opKey("use", pkg.name, version), async () => {
             if (!installedVersions.get(pkg.name)?.has(version)) {
-                const installed = await packagesApi.install(pkg.name, version);
+                const installed = await withConsent((allowUnsigned) => packagesApi.install(pkg.name, version, allowUnsigned));
                 if (!installed.success) return installed;
             }
             return packagesApi.addToProject(projectName, pkg.name, version);
@@ -164,7 +181,7 @@ export const usePackageManager = ({ projectName }: UsePackageManagerArgs) => {
         if (busyRef.current) return;
 
         void runOp("sync", "", "sync", () =>
-            packagesApi.sync(projectName), refreshInstalledAndLibs);
+            withConsent((allowUnsigned) => packagesApi.sync(projectName, allowUnsigned)), refreshInstalledAndLibs);
     };
 
     return {

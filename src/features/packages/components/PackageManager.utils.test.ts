@@ -9,12 +9,14 @@ const result = (pkg: string, overrides: Partial<PkgResult> = {}): PkgResult => (
     message: null,
     severity: "success",
     warned: false,
+    consent: null,
     ...overrides,
 });
 
 const outcome = (overrides: Partial<PkgOpOutcome>): PkgOpOutcome => ({
     success: true,
     changed: true,
+    needs_consent: false,
     output: "",
     results: [],
     ...overrides,

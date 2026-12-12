@@ -1,5 +1,5 @@
 import { phaseLabels } from "./PackageManager.constants";
-import type { PkgOp, PkgOpOutcome, PkgProgressEvent, PkgResult } from "../types";
+import type { PkgConsentReason, PkgOp, PkgOpOutcome, PkgProgressEvent, PkgResult } from "../types";
 import type { ToastLevel } from "../../../utils/Toasts";
 import { formatBytes } from "../../../utils/Bytes";
 
@@ -78,6 +78,42 @@ export interface DescribedOutcome {
     details: string[];
 }
 
+const packageLabel = (r: PkgResult) => `${r.package}${r.version ? `@${r.version}` : ""}`;
+
+/** The packages the CLI stopped at, waiting for the user's consent. */
+const awaitingConsent = (outcome: PkgOpOutcome) =>
+    outcome.results.filter((r) => r.consent !== null && r.severity === "error");
+
+/** What is wrong with a package that needs consent, as the end of a sentence about it. */
+const consentConcern: Record<PkgConsentReason, string> = {
+    unsigned: "no está firmado",
+    untrusted: "viene de un origen que DisChord no ha verificado",
+};
+
+export interface ConsentQuestion {
+    title: string;
+    message: string;
+    detail: string;
+    confirmLabel: string;
+}
+
+/** The question to ask before running again, allowing them, an operation whose outcome `needs_consent`. */
+export const consentQuestion = (outcome: PkgOpOutcome): ConsentQuestion => {
+    const pending = awaitingConsent(outcome);
+    const [first] = pending;
+
+    const message = pending.length === 1 && first.consent
+        ? `${packageLabel(first)} ${consentConcern[first.consent]} y podría contener código malicioso. ¿Instalarlo de todos modos?`
+        : `Hay ${pending.length} paquetes sin firmar o de origen no verificado: ${pending.map(packageLabel).join(", ")}. Podrían contener código malicioso. ¿Instalarlos de todos modos?`;
+
+    return {
+        title: "Paquete sin verificar",
+        message,
+        detail: "Instala solo paquetes de autores en los que confíes.",
+        confirmLabel: "Instalar de todos modos",
+    };
+};
+
 /**
  * What to tell the user about an operation. `name` is the package the user asked about (empty for a sync).
  * Dependencies are mentioned, but they never decide the colour on their own: a failed one fails the operation
@@ -85,6 +121,13 @@ export interface DescribedOutcome {
  */
 export const describeOutcome = (op: PkgOp, name: string, outcome: PkgOpOutcome): DescribedOutcome => {
     const details = outcome.results.map(resultLine);
+
+    // Still pending here means the user was asked and said no: nothing broke, nothing was installed.
+    if (outcome.needs_consent) {
+        const pending = awaitingConsent(outcome).map(packageLabel).join(", ");
+        const what = name ? `${infinitive[op]} ${name}` : infinitive[op];
+        return { level: "info", message: `No se llegó a ${what}: no se aceptó instalar ${pending}.`, details: [] };
+    }
 
     if (!outcome.success) {
         const failed = outcome.results.find((r) => r.package === name && r.severity === "error")
@@ -134,6 +177,11 @@ export const describeOutcome = (op: PkgOp, name: string, outcome: PkgOpOutcome):
         }
     }
 
-    if (warned) return { level: "warning", message: `${message} Atención: el paquete no está firmado.`, details: detailsWorthShowing };
+    if (warned) {
+        const caution = outcome.results.some((r) => r.consent === "untrusted")
+            ? "se instaló un paquete de un origen no verificado."
+            : "el paquete no está firmado.";
+        return { level: "warning", message: `${message} Atención: ${caution}`, details: detailsWorthShowing };
+    }
     return { level: outcome.changed ? "success" : "info", message, details: detailsWorthShowing };
 };

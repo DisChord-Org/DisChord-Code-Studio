@@ -7,7 +7,8 @@ export const search = (query: string | null, installedOnly: boolean) =>
 export const listProjectLibraries = (projectName: string) =>
     invoke<ProjectLibrary[]>("list_project_libraries", { projectName });
 
-export const install = (name: string, version: string) => invoke<PkgOpOutcome>("pkg_install", { name, version });
+export const install = (name: string, version: string, allowUnsigned = false) =>
+    invoke<PkgOpOutcome>("pkg_install", { name, version, allowUnsigned });
 
 export const uninstall = (name: string, version: string) => invoke<PkgOpOutcome>("pkg_uninstall", { name, version });
 
@@ -16,4 +17,5 @@ export const addToProject = (projectName: string, name: string, version: string)
 
 export const removeFromProject = (projectName: string, name: string) => invoke<PkgOpOutcome>("pkg_unuse", { projectName, name });
 
-export const sync = (projectName: string) => invoke<PkgOpOutcome>("pkg_sync", { projectName });
+export const sync = (projectName: string, allowUnsigned = false) =>
+    invoke<PkgOpOutcome>("pkg_sync", { projectName, allowUnsigned });

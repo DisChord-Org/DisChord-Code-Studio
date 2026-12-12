@@ -15,6 +15,7 @@ export const phaseLabels: Record<string, string> = {
     uninstalled: "Desinstalada",
     synced: "Sincronizada",
     unsigned: "Sin firma",
+    untrusted: "Origen no verificado",
     invalid_signature: "Firma no válida",
     not_found: "No encontrada",
     not_installed: "No instalada",
