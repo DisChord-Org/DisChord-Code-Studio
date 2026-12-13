@@ -9,7 +9,7 @@ A desktop IDE built for developing, managing, and deploying Discord bots and app
 - **Split view** to edit two files side by side: use the split button in the tab bar, or Ctrl/Cmd+click a tab to open it in the second pane.
 - **Diagnostics** from the `chord` compiler shown live in the editor as underlines, gutter markers and inline messages after the offending line (Error Lens style).
 - **Integrated terminal** (xterm.js) to run and manage your project without leaving the app.
-- **Package manager** panel to browse, install, and track dependencies used by your project.
+- **Package manager** panel to browse, install, and track dependencies used by your project. Installing or syncing a package that is unsigned or comes from an unverified source asks for your confirmation first.
 - **System monitor** showing live CPU/RAM usage.
 - **Discord Rich Presence** integration, so your status reflects what you're working on.
 - **Auto-updater** with a dedicated update window.
