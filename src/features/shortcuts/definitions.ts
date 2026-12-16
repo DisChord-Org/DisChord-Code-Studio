@@ -1,3 +1,4 @@
+import { isMac } from "../../utils/Platform";
 import type { FixedShortcut, ShortcutDefinition, ShortcutGroup } from "./types";
 
 export const groupLabels: Record<ShortcutGroup, string> = {
@@ -31,6 +32,14 @@ export const shortcutDefinitions: ShortcutDefinition[] = [
         defaultAccelerator: "Mod+S",
     },
     {
+        id: "file.new",
+        label: "Nuevo archivo",
+        description: "Lo crea en la raíz del proyecto, desde el explorador.",
+        group: "file",
+        scope: "app",
+        defaultAccelerator: "Mod+N",
+    },
+    {
         id: "file.quickOpen",
         label: "Abrir archivo…",
         description: "Busca un archivo del proyecto por nombre.",
@@ -61,6 +70,27 @@ export const shortcutDefinitions: ShortcutDefinition[] = [
         group: "tabs",
         scope: "app",
         defaultAccelerator: "Mod+W",
+    },
+    {
+        id: "tab.next",
+        label: "Pestaña siguiente",
+        group: "tabs",
+        scope: "app",
+        defaultAccelerator: "Ctrl+Tab",
+    },
+    {
+        id: "tab.previous",
+        label: "Pestaña anterior",
+        group: "tabs",
+        scope: "app",
+        defaultAccelerator: "Ctrl+Shift+Tab",
+    },
+    {
+        id: "tab.reopenClosed",
+        label: "Reabrir pestaña cerrada",
+        group: "tabs",
+        scope: "app",
+        defaultAccelerator: "Mod+Shift+T",
     },
     ...gotoTabDefinitions,
     {
@@ -119,6 +149,42 @@ export const shortcutDefinitions: ShortcutDefinition[] = [
         defaultAccelerator: "Alt+Z",
     },
     {
+        id: "editor.navigateBack",
+        label: "Ir atrás",
+        description: "Vuelve a donde estaba el cursor antes del último salto (otro archivo, o más de 10 líneas).",
+        group: "editor",
+        scope: "app",
+        defaultAccelerator: { mac: "Ctrl+-", other: "Alt+ArrowLeft" },
+    },
+    {
+        id: "editor.navigateForward",
+        label: "Ir adelante",
+        group: "editor",
+        scope: "app",
+        defaultAccelerator: { mac: "Ctrl+Shift+_", other: "Alt+ArrowRight" },
+    },
+    {
+        id: "editor.fontZoomIn",
+        label: "Agrandar el texto",
+        group: "editor",
+        scope: "app",
+        defaultAccelerator: "Mod++",
+    },
+    {
+        id: "editor.fontZoomOut",
+        label: "Achicar el texto",
+        group: "editor",
+        scope: "app",
+        defaultAccelerator: "Mod+-",
+    },
+    {
+        id: "editor.fontZoomReset",
+        label: "Tamaño de texto por defecto",
+        group: "editor",
+        scope: "app",
+        defaultAccelerator: "Mod+0",
+    },
+    {
         id: "explorer.rename",
         label: "Renombrar",
         description: "Con un archivo o carpeta seleccionado en el explorador.",
@@ -144,51 +210,41 @@ export const shortcutDefinitions: ShortcutDefinition[] = [
 ];
 
 export const fixedShortcuts: FixedShortcut[] = [
-    {
-        label: "Deshacer",
-        group: "editor",
-        accelerator: "Mod+Z"
-    },
-    {
-        label: "Rehacer",
-        group: "editor",
-        accelerator: "Mod+Shift+Z"
-    },
-    {
-        label: "Seleccionar todo",
-        group: "editor",
-        accelerator: "Mod+A"
-    },
-    {
-        label: "Buscar",
-        group: "editor",
-        accelerator: "Mod+F"
-    },
-    {
-        label: "Comentar línea",
-        group: "editor",
-        accelerator: "Mod+/"
-    },
-    {
-        label: "Mover línea",
-        group: "editor",
-        accelerator: "Alt+ArrowUp"
-    },
-    {
-        label: "Copiar línea",
-        group: "editor",
-        accelerator: "Shift+Alt+ArrowDown"
-    },
-    {
-        label: "Autocompletar",
-        group: "editor",
-        accelerator: "Ctrl+Space"
-    },
-    {
-        label: "Indentar",
-        group: "editor",
-        accelerator: "Tab"
-    },
+    { label: "Deshacer", group: "editor", accelerator: "Mod+Z" },
+    { label: "Rehacer", group: "editor", accelerator: "Mod+Shift+Z" },
+    { label: "Seleccionar todo", group: "editor", accelerator: "Mod+A" },
+    { label: "Cortar o copiar la línea (sin selección)", group: "editor", accelerator: "Mod+X" },
+    { label: "Buscar", group: "editor", accelerator: "Mod+F" },
+    { label: "Buscar y reemplazar", group: "editor", accelerator: isMac ? "Mod+Alt+F" : "Mod+H" },
+    { label: "Siguiente coincidencia", group: "editor", accelerator: "F3" },
+    { label: "Ir a la línea…", group: "editor", accelerator: "Ctrl+G" },
+    { label: "Seleccionar la siguiente coincidencia", group: "editor", accelerator: "Mod+D" },
+    { label: "Seleccionar todas las coincidencias", group: "editor", accelerator: "Mod+Shift+L" },
+    { label: "Seleccionar línea", group: "editor", accelerator: "Mod+L" },
+    ...(isMac ? [] : [
+        { label: "Desplazar la vista una línea arriba", group: "editor" as const, accelerator: "Ctrl+ArrowUp" },
+        { label: "Desplazar la vista una línea abajo", group: "editor" as const, accelerator: "Ctrl+ArrowDown" },
+    ]),
+    { label: "Añadir cursor arriba", group: "editor", accelerator: "Mod+Alt+ArrowUp" },
+    { label: "Añadir cursor abajo", group: "editor", accelerator: "Mod+Alt+ArrowDown" },
+    { label: "Deshacer el último movimiento del cursor", group: "editor", accelerator: "Mod+U" },
+    { label: "Comentar línea", group: "editor", accelerator: "Mod+/" },
+    { label: "Comentario de bloque", group: "editor", accelerator: "Shift+Alt+A" },
+    { label: "Mover línea arriba", group: "editor", accelerator: "Alt+ArrowUp" },
+    { label: "Mover línea abajo", group: "editor", accelerator: "Alt+ArrowDown" },
+    { label: "Copiar línea arriba", group: "editor", accelerator: "Shift+Alt+ArrowUp" },
+    { label: "Copiar línea abajo", group: "editor", accelerator: "Shift+Alt+ArrowDown" },
+    { label: "Borrar línea", group: "editor", accelerator: "Mod+Shift+K" },
+    { label: "Insertar línea debajo", group: "editor", accelerator: "Mod+Enter" },
+    { label: "Insertar línea encima", group: "editor", accelerator: "Mod+Shift+Enter" },
+    { label: "Aumentar sangría", group: "editor", accelerator: "Mod+]" },
+    { label: "Reducir sangría", group: "editor", accelerator: "Mod+[" },
+    { label: "Ir al corchete pareja", group: "editor", accelerator: "Mod+Shift+\\" },
+    { label: "Plegar bloque", group: "editor", accelerator: isMac ? "Mod+Alt+[" : "Ctrl+Shift+[" },
+    { label: "Desplegar bloque", group: "editor", accelerator: isMac ? "Mod+Alt+]" : "Ctrl+Shift+]" },
+    { label: "Siguiente problema", group: "editor", accelerator: "F8" },
+    { label: "Autocompletar", group: "editor", accelerator: "Ctrl+Space" },
+    { label: "Indentar", group: "editor", accelerator: "Tab" },
 ];
 
 const byId = new Map(shortcutDefinitions.map((d) => [d.id, d]));

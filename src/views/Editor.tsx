@@ -12,7 +12,7 @@ import {
 } from "../features/editor";
 import { useResizablePanel } from "../features/editor/useResizablePanel";
 import { EditorPane } from "./EditorPane";
-import { useShortcut } from "../features/shortcuts";
+import { useShortcut, useShortcuts } from "../features/shortcuts";
 import { QuickOpen } from "../features/search";
 import { AiPanel, onAskAmaya } from "../features/ai";
 import { useConfig } from "../features/settings";
@@ -48,6 +48,11 @@ export const Editor = ({ projectName, onBack, onSwitchProject }: EditorInterface
 
     const { leftTabs, rightTabs, rightActiveTab, setRightActive, isSplit, movePane, toggleSplit } = useSplitView(projectName, tabs.openTabs, activeTabPath, setActiveTabPath);
     useShortcut("editor.splitView", toggleSplit);
+    // Only the left pane's tabs: activating one of the right pane's would just bounce the left one back.
+    useShortcuts({
+        "tab.next": () => tabs.cycleTab(1, leftTabs),
+        "tab.previous": () => tabs.cycleTab(-1, leftTabs),
+    });
 
     const { size: splitWidth, startDrag: startSplitDrag } = useResizablePanel({ initialSize: 560, min: 280, max: 1400, axis: "x", invert: true });
 
@@ -160,6 +165,7 @@ export const Editor = ({ projectName, onBack, onSwitchProject }: EditorInterface
                                     onContentChange={tabs.updateTabContent}
                                     onDirtyChange={tabs.setTabDirty}
                                     beforeSave={tabs.guardSave}
+                                    goto={tabs.gotoTarget}
                                     requireFocus
                                 />
                             </div>

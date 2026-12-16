@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { filesApi } from "../../api";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { FileNode, GotoTarget, OpenTab } from "./types";
+import { navigationHistory, type NavigationEntry } from "./navigationHistory";
 import { baseName, remapPath } from "../../utils/Paths";
 import { addFileTab, fallbackAfterClose, remapTabs, removeDeletedTabs, specialTab } from "./tabsLogic";
 import { restoreTabsSession, saveTabsSession } from "./tabsSession";
@@ -10,6 +11,7 @@ import { decideDiskChange, decideSaveGuard } from "./diskConflict";
 import { notify } from "../../utils/Toasts";
 
 const appWindow = getCurrentWindow();
+const maxClosedFiles = 20;
 
 export const useOpenTabs = (projectName: string) => {
     const [openTabs, setOpenTabs] = useState<OpenTab[]>([]);
@@ -23,6 +25,8 @@ export const useOpenTabs = (projectName: string) => {
     const askedDisk = useRef(new Map<string, string>());
     const asking = useRef(new Set<string>());
     const projectNameRef = useRef(projectName);
+    /** Files closed in this session, most recent last, for "reopen closed tab". */
+    const closedFiles = useRef<string[]>([]);
     projectNameRef.current = projectName;
 
     openTabsRef.current = openTabs;
@@ -31,6 +35,8 @@ export const useOpenTabs = (projectName: string) => {
     useEffect(() => {
         setOpenTabs([]);
         setActiveTabPath(null);
+        closedFiles.current = [];
+        navigationHistory.clear();
 
         setRestoredProject(null);
         let cancelled = false;
@@ -125,6 +131,7 @@ export const useOpenTabs = (projectName: string) => {
     };
 
     const handlePathDeleted = (path: string) => {
+        navigationHistory.forget(path);
         const result = removeDeletedTabs(openTabsRef.current, activeTabPathRef.current, path);
         if (!result) return;
 
@@ -151,6 +158,8 @@ export const useOpenTabs = (projectName: string) => {
             if (!confirmed) return;
         }
 
+        if (tab?.kind === "file") closedFiles.current = [...closedFiles.current.filter(p => p !== path), path].slice(-maxClosedFiles);
+
         setOpenTabs(prev => {
             const idx = prev.findIndex(t => t.relative_path === path);
             const next = prev.filter(t => t.relative_path !== path);
@@ -168,6 +177,34 @@ export const useOpenTabs = (projectName: string) => {
     const activateTabAt = (position: number) => {
         const tab = openTabsRef.current[position - 1];
         if (tab) setActiveTabPath(tab.relative_path);
+    };
+
+    /**
+     * Activates the tab `step` places away from the active one (wrapping around), like Ctrl+Tab. `among` limits it
+     * to some tabs, such as the left pane's while the editor is split.
+     */
+    const cycleTab = (step: number, among: OpenTab[] = openTabsRef.current) => {
+        const tabs = among;
+        if (tabs.length < 2) return;
+
+        const current = tabs.findIndex(t => t.relative_path === activeTabPathRef.current);
+        const next = tabs[(current + step + tabs.length) % tabs.length];
+        setActiveTabPath(next.relative_path);
+    };
+
+    const reopenClosedTab = async () => {
+        const reopenable = closedFiles.current.filter(p => !openTabsRef.current.some(t => t.relative_path === p));
+        const path = reopenable[reopenable.length - 1];
+        if (!path) return;
+
+        closedFiles.current = closedFiles.current.filter(p => p !== path);
+        await openFilePath(path);
+    };
+
+    /** Goes back (-1) or forward (1) through the places the cursor has been, reopening the file if needed. */
+    const navigate = (direction: -1 | 1) => {
+        const entry: NavigationEntry | null = direction < 0 ? navigationHistory.back() : navigationHistory.forward();
+        if (entry) void openFileAt(entry.path, entry.line, entry.column);
     };
 
     const updateTabContent = (path: string, value: string) => {
@@ -305,6 +342,9 @@ export const useOpenTabs = (projectName: string) => {
         closeTab,
         closeActiveTab,
         activateTabAt,
+        cycleTab,
+        reopenClosedTab,
+        navigate,
         updateTabContent,
         setTabDirty,
         guardSave,

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import type { AppConfig } from "../types";
 import { buildFontFamilyCss, isFontAvailable } from "../font";
+import { maxEditorFontSize, minEditorFontSize } from "../useConfig";
 import { downloadFont, downloadableFonts, removeDownloadedFont } from "../localFonts";
 import { useShortcutLabel } from "../../shortcuts";
 import { fontOptions, tabSizeOptions } from "./EditorSettings.constants";
@@ -9,8 +10,8 @@ import { SettingToggle } from "./SettingToggle";
 import { optionButton } from "./optionButton";
 
 const previewText = "var chord tipo texto es \"DisChord\"";
-const minFontSize = 8;
-const maxFontSize = 32;
+const minFontSize = minEditorFontSize;
+const maxFontSize = maxEditorFontSize;
 
 interface EditorSettingsProps {
     config: AppConfig;

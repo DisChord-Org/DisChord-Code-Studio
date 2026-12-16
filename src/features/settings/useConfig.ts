@@ -4,7 +4,11 @@ import type { AppConfig } from "./types";
 import { buildFontFamilyCss } from "./font";
 import { loadDownloadedFonts } from "./localFonts";
 
-const defaultConfig: AppConfig = {
+/** Range of the editor's font size, shared by the slider in Ajustes → Editor and the zoom shortcuts. */
+export const minEditorFontSize = 8;
+export const maxEditorFontSize = 32;
+
+export const defaultConfig: AppConfig = {
     view_mode: "list",
     log_rotation: "daily",
     editor_font_family: "Monocraft",

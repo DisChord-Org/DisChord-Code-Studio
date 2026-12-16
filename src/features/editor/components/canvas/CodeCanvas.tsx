@@ -6,6 +6,7 @@ import { Annotation, EditorState, Transaction } from "@codemirror/state";
 import { oneDark } from "@codemirror/theme-one-dark";
 import { keymap, scrollPastEnd } from "@codemirror/view";
 import { indentWithTab } from "@codemirror/commands";
+import { vscodeKeymap } from "./vscodeKeymap";
 import type { MinimapViewport, CodeCanvasHandle, GotoTarget } from "../../types";
 
 import { languageFor, loadedLanguageFor } from "../../../../languages/language-for-file";
@@ -19,6 +20,7 @@ import {
     languageExtensionFor, completionExtensionFor, addFlash, clearFlash, flashField,
 } from "./codeMirrorExtensions";
 import { rememberTabView, restoreTabView } from "../../tabsSession";
+import { navigationHistory } from "../../navigationHistory";
 import { clearActiveEditor, isActiveEditor, setActiveEditor } from "./activeEditor";
 import { historyField, saveEditorState, takeEditorState } from "./editorStates";
 import { copyFlashMs } from "./CodeCanvas.constants";
@@ -192,8 +194,14 @@ export const CodeCanvas = forwardRef<CodeCanvasHandle, CodeCanvasProps>(({
                     diagnosticsConf.of(diagnosticsOnRef.current ? liveDiagnostics(projectName, relative_path) : []),
                     completionExtensionFor(fileName),
                     keymap.of([indentWithTab]),
+                    vscodeKeymap,
                     EditorView.updateListener.of((update) => {
-                        if (update.selectionSet) rememberTabView(projectName, relative_path, update.view);
+                        if (update.selectionSet) {
+                            rememberTabView(projectName, relative_path, update.view);
+                            const head = update.state.selection.main.head;
+                            const line = update.state.doc.lineAt(head);
+                            navigationHistory.record({ path: relative_path, line: line.number, column: head - line.from + 1 });
+                        }
                         if (update.docChanged) {
                             if (!update.transactions.some((tr) => tr.annotation(fromDisk))) {
                                 if (!dirtyMarked.current) {

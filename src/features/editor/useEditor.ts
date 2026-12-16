@@ -6,6 +6,7 @@ import { useOpenTabs } from "./useOpenTabs";
 import { useRunControl } from "./useRunControl";
 import { useProjectWatcher } from "./useProjectWatcher";
 import { useProjectLeave } from "./useProjectLeave";
+import { defaultConfig, maxEditorFontSize, minEditorFontSize, useConfig } from "../settings";
 
 const maxTabShortcuts = 9;
 
@@ -26,7 +27,10 @@ export const useEditor = ({ projectName, onBack, onSwitchProject }: UseEditorArg
     reloadTabs.current = tabs.reloadCleanTabs;
     const run = useRunControl(projectName);
 
-    const { handleFileSelect, openTabs, closeActiveTab, activateTabAt, openShortcutsTab } = tabs;
+    const { handleFileSelect, openTabs, closeActiveTab, activateTabAt, reopenClosedTab, navigate, openShortcutsTab } = tabs;
+    const { config, updateConfig } = useConfig();
+    const zoomFont = (size: number) =>
+        updateConfig({ editor_font_size: Math.min(maxEditorFontSize, Math.max(minEditorFontSize, size)) });
 
     useEffect(() => {
         const handleOpenHidden = (event: WindowEventMap["open-hidden-file"]) => {
@@ -44,7 +48,14 @@ export const useEditor = ({ projectName, onBack, onSwitchProject }: UseEditorArg
         "file.save": () => window.dispatchEvent(new CustomEvent("dischord-save")),
         "run.toggle": () => run.toggleRun(),
         "help.shortcuts": () => openShortcutsTab(),
+        "file.new": () => window.dispatchEvent(new Event("dischord-new-file")),
         "tab.close": closeActiveTab,
+        "tab.reopenClosed": () => void reopenClosedTab(),
+        "editor.navigateBack": () => navigate(-1),
+        "editor.navigateForward": () => navigate(1),
+        "editor.fontZoomIn": () => zoomFont(config.editor_font_size + 1),
+        "editor.fontZoomOut": () => zoomFont(config.editor_font_size - 1),
+        "editor.fontZoomReset": () => zoomFont(defaultConfig.editor_font_size),
         ...Object.fromEntries(
             Array.from({ length: maxTabShortcuts }, (_, i) => [gotoTabId(i + 1), () => activateTabAt(i + 1)]),
         ),

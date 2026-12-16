@@ -1,7 +1,9 @@
-import type { Extension } from "@codemirror/state";
-import { EditorView, ViewPlugin } from "@codemirror/view";
+import { EditorState, type Extension } from "@codemirror/state";
+import { EditorView, ViewPlugin, type Command } from "@codemirror/view";
+import { openSearchPanel } from "@codemirror/search";
 
 const inPanel = ".cm-panel.cm-search";
+const inDialog = ".cm-panel.cm-dialog";
 const iconButton = {
     width: "22px",
     height: "22px",
@@ -127,6 +129,47 @@ const theme = EditorView.theme({
     },
     [`${inPanel} label input[type=checkbox]`]: { position: "absolute", opacity: "0", inset: "0", margin: "0", cursor: "pointer" },
 
+    // Small prompts such as Ctrl+G's "go to line", shown as the same kind of floating card.
+    [inDialog]: {
+        position: "relative",
+        pointerEvents: "auto",
+        padding: "8px 31px 8px 10px",
+        background: "var(--color-panel)",
+        border: "1px solid var(--color-border-strong)",
+        borderRadius: "10px",
+        boxShadow: "0 10px 30px -8px rgba(0,0,0,0.6)",
+        color: "#d1d5db",
+        fontSize: "12px",
+    },
+    [`${inDialog} form`]: { display: "flex", alignItems: "center", gap: "6px" },
+    [`${inDialog} label`]: { flex: "1", display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", whiteSpace: "nowrap" },
+    [`${inDialog} input.cm-textfield`]: {
+        flex: "1",
+        minWidth: "0",
+        margin: "0",
+        padding: "5px 8px",
+        background: "var(--color-app-bg)",
+        border: "1px solid var(--color-border-strong)",
+        borderRadius: "6px",
+        color: "#fff",
+        outline: "none",
+        fontSize: "12px",
+    },
+    [`${inDialog} input.cm-textfield:focus`]: { borderColor: "var(--color-accent)" },
+    [`${inDialog} button.cm-button`]: {
+        margin: "0",
+        padding: "4px 10px",
+        backgroundImage: "none",
+        background: "var(--color-accent)",
+        border: "none",
+        borderRadius: "6px",
+        color: "#fff",
+        fontSize: "12px",
+        cursor: "pointer",
+    },
+    [`${inDialog} .cm-dialog-close`]: { ...iconButton, position: "absolute", top: "11px", right: "7px", width: "18px", height: "18px" },
+    [`${inDialog} .cm-dialog-close:hover`]: { background: "rgba(255,255,255,0.12)", color: "#fff" },
+
     ".cm-searchMatch": {
         backgroundColor: "color-mix(in srgb, var(--color-accent), transparent 70%)",
         outline: "1px solid color-mix(in srgb, var(--color-accent), transparent 40%)",
@@ -231,4 +274,41 @@ const arrangePanels = ViewPlugin.fromClass(class {
     }
 });
 
-export const searchTheme: Extension = [theme, arrangePanels];
+/** Spanish text for CodeMirror's search panel and its "go to line" prompt. */
+const phrases = EditorState.phrases.of({
+    "Find": "Buscar",
+    "Replace": "Reemplazar",
+    "next": "Siguiente coincidencia",
+    "previous": "Coincidencia anterior",
+    "all": "Seleccionar todas",
+    "match case": "Distinguir mayúsculas",
+    "regexp": "Expresión regular",
+    "by word": "Palabra completa",
+    "replace": "Reemplazar",
+    "replace all": "Reemplazar todo",
+    "close": "Cerrar",
+    "current match": "Coincidencia actual",
+    "on line": "en la línea",
+    "replaced match on line $": "Reemplazada la coincidencia de la línea $",
+    "replaced $ matches": "Reemplazadas $ coincidencias",
+    "Go to line": "Ir a la línea",
+    "go": "Ir",
+});
+
+/** Opens the search panel with its replace row already unfolded and focused (VS Code's Ctrl+H). */
+export const openReplacePanel: Command = (view) => {
+    openSearchPanel(view);
+
+    // The panel is regrouped by the MutationObserver above, after this dispatch; unfold it once that has run.
+    queueMicrotask(() => {
+        const panel = view.dom.querySelector<HTMLElement>(inPanel);
+        if (!panel) return;
+        arrangePanel(panel);
+        panel.classList.add("cm-replace-open");
+        panel.querySelector(".cm-replace-toggle")?.setAttribute("aria-expanded", "true");
+        panel.querySelector<HTMLInputElement>("input[name=replace]")?.focus();
+    });
+    return true;
+};
+
+export const searchTheme: Extension = [theme, arrangePanels, phrases];

@@ -100,3 +100,22 @@ describe("formatAccelerator", () => {
         expect(formatAccelerator("", false)).toBe("");
     });
 });
+
+describe("VS Code style defaults", () => {
+    it("zooms with the plus and minus keys of a Spanish layout", () => {
+        expect(matchesAccelerator(press("+", "BracketRight", { ctrlKey: true }), "Mod++", false)).toBe(true);
+        expect(matchesAccelerator(press("-", "Slash", { ctrlKey: true }), "Mod+-", false)).toBe(true);
+        expect(matchesAccelerator(press("0", "Digit0", { metaKey: true }), "Mod+0", true)).toBe(true);
+    });
+
+    it("cycles tabs with Ctrl+Tab and Ctrl+Shift+Tab", () => {
+        expect(matchesAccelerator(press("Tab", "Tab", { ctrlKey: true }), "Ctrl+Tab", false)).toBe(true);
+        expect(matchesAccelerator(press("Tab", "Tab", { ctrlKey: true, shiftKey: true }), "Ctrl+Shift+Tab", true)).toBe(true);
+        expect(matchesAccelerator(press("Tab", "Tab", { ctrlKey: true, shiftKey: true }), "Ctrl+Tab", false)).toBe(false);
+    });
+
+    it("reopens a closed tab with Mod+Shift+T whatever the shifted key reads", () => {
+        expect(matchesAccelerator(press("T", "KeyT", { ctrlKey: true, shiftKey: true }), "Mod+Shift+T", false)).toBe(true);
+        expect(matchesAccelerator(press("t", "KeyT", { metaKey: true, shiftKey: true }), "Mod+Shift+T", true)).toBe(true);
+    });
+});
